@@ -33,6 +33,12 @@ A cél a magyar elméleti vadászvizsgára felkészítő tanulóalkalmazás. A v
 - A megoldás mérete igazodjon a feladathoz. Új függőség vagy absztrakció bevezetését konkrét igény, teljesítményjavítást reprodukálható mérés indokoljon.
 - A hibajavítást ellenőrizd a tanuló által használt útvonalon. A pontozási és mentési próbák elkülönített adatbázist használjanak.
 
+## Git-commitok
+
+- Kövesd a Conventional Commits 1.0.0 formátumát. A címsor legyen rövid és cselekvést kifejező, például `fix(ui): simplify written exam labels` vagy `docs: document commit conventions`. Szükség esetén üres sor után írd le a módosítás okát. [Specifikáció](https://www.conventionalcommits.org/en/v1.0.0/)
+- Egy commit egy összetartozó változást tartalmazzon. A független javításokat és a projektszabályok módosításait külön commitold. Csak a feladathoz tartozó fájlokat add az indexhez. Commit előtt nézd át a `git diff --cached` kimenetét és futtasd a releváns ellenőrzéseket.
+- Codex és Claude az engedélyezett, beállított Git-identitást használja. Commit előtt ellenőrizd a szerzőt és a commitolót a `git var GIT_AUTHOR_IDENT` és a `git var GIT_COMMITTER_IDENT` paranccsal. AI-név, AI-email-cím és AI-aláírás a commit metaadataiban és üzenetében egyaránt tilos. Ez a `Co-authored-by` és a `Signed-off-by` sorokra is vonatkozik. Ha nincs megfelelő Git-identitás beállítva, kérj egyeztetést.
+
 ## Közös fájlfoglalás
 
 Ha a helyi munkapéldányban elérhető a `docs/EGYEZTETES.md`, ott vezesd a párhuzamos munka állapotát és az átadásokat. Feladatváltáskor frissítsd a saját sorodat. A naplót csak a bejegyzés idejére foglald le. Írás után azonnal oldd fel.
