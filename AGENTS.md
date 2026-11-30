@@ -13,7 +13,7 @@ A cél a magyar elméleti vadászvizsgára felkészítő tanulóalkalmazás. A v
 - Egy képernyőre egy feladat kerüljön. A napi tanulás induljon egy kattintással rövid blokkokban, azonnali magyarázattal és a hibás válaszok ismétlésével.
 - Rövid gyakorlásnál a visszajelzés legyen azonnali. A vizsgaszimuláció kövesse az igazolt idő- és pontszabályokat, az eredmény pedig a blokk végén jelenjen meg.
 - A tanuló lássa, melyik forrásból és melyik időállapot szerint készült egy feladat. A bizonytalan kérdés, megoldás vagy fotó a kutatási leltárban maradjon.
-- Legyen állandó vizsga-visszaszámláló, oldalsó menü, forrásgyűjtemény, 18 napos ütemterv és mentett eredmény. A haladás a ténylegesen teljesített feladatokat mutassa. A kérdés melletti tanulópanel adjon kapcsolódó vázlatot és hivatkozást.
+- Legyen állandó vizsga-visszaszámláló, oldalsó menü, forrásgyűjtemény, útiterv és mentett eredmény. Az útiterv a visszaszámláló teljes napjaival számoljon. A hátralévő feladatokat oszd el a hátralévő napokkal és számolj 10% ráhagyással, felfelé kerekítve. A haladás a ténylegesen teljesített feladatokat mutassa. A kérdés melletti tanulópanel adjon kapcsolódó vázlatot és hivatkozást.
 
 ## Kód és forrásminőség
 
@@ -25,6 +25,7 @@ A cél a magyar elméleti vadászvizsgára felkészítő tanulóalkalmazás. A v
 ## Magyar szövegek
 
 - A projekt saját magyar szövegeiben az „és” elé ne tegyél vesszőt. Ha a mondatszerkezet vesszőt kívánna, fogalmazd át a mondatot vagy bontsd két mondatra. A forrásból átvett kérdések, válaszok és szó szerinti idézetek szövegét őrizd meg.
+- A megjelenített számokat magyar formátumban írd. Négy számjegytől nem törő szóközzel tagolj és a tizedesjegyeket vesszővel válaszd el, például `1 104` vagy `12 345,67`. Az évszámokat, a dátumokat és a technikai azonosítókat eredeti formában tartsd.
 
 ## Fejlesztési alapértékek
 
