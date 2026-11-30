@@ -420,8 +420,11 @@ const escape = (value: string): string => value.replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[char]!);
 
-const source = ({ label, url }: Source): string =>
-    `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)}</a>`;
+const newTabNotice = '<span class="visually-hidden"> (új lapon nyílik meg)</span>';
+
+const source = ({ label, url, detail }: Source & { detail?: string }): string =>
+    `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer nofollow">${escape(label)}${newTabNotice}
+        ${detail ? `<small>${escape(detail)}</small>` : ''}</a>`;
 
 const sources = (links: Source[]): string => `<div class="source-links">${links.map(source).join('')}</div>`;
 const list = (items: string[]): string => `<ul class="list">${items.map(item => `<li>${escape(item)}</li>`).join('')}</ul>`;
@@ -890,8 +893,7 @@ const history = (): string => head('Haladás', 'Itt nyithatod vissza a mentett k
 const linksPage = (): string => head('Linkgyűjtemény', `Kamarai, kiadói és szakmai források. Ellenőrizve ${data.checkedOn}`) +
     `<div class="stack">${[...new Set(data.links.map(link => link.group))].map(group =>
         `<section class="panel"><h2>${escape(group)}</h2><ul class="link-list">${data.links.filter(link => link.group === group)
-            .map(link => `<li><a href="${escape(link.url)}" target="_blank" rel="noopener noreferrer">
-                ${escape(link.label)}<small>${escape(link.detail)}</small></a></li>`).join('')}</ul></section>`).join('')}
+            .map(link => `<li>${source(link)}</li>`).join('')}</ul></section>`).join('')}
         <section class="panel"><h2>A felhasznált kiadás</h2>
         ${data.sampleCatalogue ? '<p>A nyilvános minta saját feladatokat, szóbeli vázlatokat és idényeket tartalmaz.</p>' : `<p>OMVK 2025 · ${formatNumber(data.audit.bankQuestions)} számozott kérdés, ebből ${formatNumber(chamberCards.length)} pontozható.</p>
         ${data.audit.missingKeys.length ? `<p>Hiányzó megoldások · ${data.audit.missingKeys.map(formatNumber).join(', ')}.</p>` : ''}
@@ -1257,7 +1259,8 @@ const hint = (card: Card, open = false): string => {
     const checkedOn = card.kind === 'season' ? data.seasonCheckedOn : card.kind === 'photo' ? data.photoCheckedOn : data.checkedOn;
     return `<details class="help"${open ? ' open' : ''}><summary>${escape(title)}</summary>
         ${note ? oralNoteContent(note) : lessonContent(lesson)}${related.length ? `<div class="source-links">${related.slice(0, 3).map(number =>
-            button(`oral-open-${number}`, `${formatNumber(number)}. szóbeli tétel`, 'quiet')).join('')}</div>` : ''}
+            `<a class="button quiet" href="#szobeli/${number}" target="_blank" rel="noopener">${formatNumber(number)}. szóbeli tétel${newTabNotice}</a>`
+        ).join('')}</div>` : ''}
         ${card.note ? `<p>${escape(card.note)}</p>` : ''}
         <p class="note">${card.kind === 'season' ? escape(formatOrigin(card.origin)) : source({ label: formatOrigin(card.origin), url: bankSource.url })}
         ${card.kind === 'season' ? `· Időállapot ${escape(data.seasonVersion)}` : ''}
@@ -2526,9 +2529,6 @@ main.addEventListener('click', event => {
     else if (action === 'oral-mark' && target instanceof HTMLButtonElement) void markOral(target);
     else if (action === 'oral-record') void startRecording();
     else if (action === 'oral-record-stop' && recording && recording.state !== 'inactive') recording.stop();
-    else if (/^oral-open-\d+$/.test(action)) {
-        location.hash = `szobeli/${Number(action.slice(10))}`;
-    }
     else if (action === 'oral-draw' || action === 'oral-review-draw') {
         const tickets = action === 'oral-review-draw' ? oralReviewTickets() : oralTickets;
         if (tickets.length === 0) return;
