@@ -95,6 +95,10 @@ const cards = new Map(data.cards.map(card => [card.id, card]));
 const ungradedQuestions = new Map(data.ungradedQuestions.map(question => [question.id, question]));
 const bankSource = data.links.find(link => link.label === 'Kérdésbank és állatfotók')!;
 const optionLetters = 'abc';
+const formatNumber = new Intl.NumberFormat('hu-HU', { useGrouping: true, maximumFractionDigits: 20 }).format;
+const formatRatio = (count: number, total: number): string => `${formatNumber(count)}/${formatNumber(total)}`;
+const formatOrigin = (origin: string): string => origin.replace(/( · )(\d+)(?=\. (?:kérdés|fotó)$)/u,
+    (_, separator: string, ordinal: string) => separator + formatNumber(Number(ordinal)));
 const chamberCards = data.cards.filter(card => card.kind === 'test');
 const testCards = data.cards.filter(card => card.kind === 'test'
     || (card.kind === 'other' && (!card.id.startsWith('other-q-') || cards.get(card.id.slice(6))?.kind !== 'test')));
@@ -102,7 +106,8 @@ const ownCount = testCards.length - chamberCards.length;
 const testIds = new Set(testCards.map(card => card.id));
 const matchesKind = (card: Card, kind: Kind | null): boolean =>
     kind === 'test' ? testIds.has(card.id) : kind === null || card.kind === kind;
-const testCountLabel = `${testCards.length} pontozható kérdés${ownCount ? ` · ${chamberCards.length} kamarai és ${ownCount} saját` : ''}`;
+const testCountLabel = `${formatNumber(testCards.length)} pontozható kérdés${ownCount
+    ? ` · ${formatNumber(chamberCards.length)} kamarai és ${formatNumber(ownCount)} saját kiegészítő kérdés` : ''}`;
 const photoCards = data.cards.filter(card => card.kind === 'photo');
 const photoAgeCount = photoCards.filter(card => card.ageGroup).length;
 const photoCategories = {
@@ -133,7 +138,7 @@ const oralNotesForEveryPart = oralCoverageCounts.filter(count => count.notes ===
 const partialOralCount = oralCoverageCounts.reduce((sum, count) => sum + count.partial, 0);
 const oralWithoutGaps = oralCoverageCounts.filter(count => count.notes - count.partial === oralParts.length).length;
 const oralPartTotal = oralTickets.length * oralParts.length;
-const oralCoverage = `${oralNoteTotal}/${oralPartTotal} alkérdéshez van jegyzet`;
+const oralCoverage = `${formatRatio(oralNoteTotal, oralPartTotal)} alkérdéshez van jegyzet`;
 const testTopics = new Map<string, number>();
 for (const card of testCards) testTopics.set(card.lesson, (testTopics.get(card.lesson) ?? 0) + 1);
 const seasonPickers = new Map<HTMLInputElement, flatpickr.Instance>();
@@ -467,8 +472,8 @@ const dailyContent = (today: string): string => {
     return `<h2>Napi cél</h2>
     <p>${completed >= dailyGoal ? 'Mai cél teljesítve.' : 'Teljesíts három gyakorlókört legalább egy-egy válasszal.'}</p>
     <progress max="${dailyGoal}" value="${Math.min(dailyGoal, completed)}" aria-label="Napi cél"></progress>
-    <div class="stat-list">${stat(`${completed}/${dailyGoal}`, 'mai kör')}
-        ${stat(`${streak} nap`, 'sorozat')}${stat(`${progress.xp} XP`, 'gyűjtött pont')}</div>`;
+    <div class="stat-list">${stat(formatRatio(completed, dailyGoal), 'mai kör')}
+        ${stat(`${formatNumber(streak)} nap`, 'sorozat')}${stat(`${formatNumber(progress.xp)} XP`, 'gyűjtött pont')}</div>`;
 };
 
 const daily = (): string => {
@@ -487,7 +492,7 @@ const studyStatus = (today: string, current: number): string => {
     if (today < data.studyStartsOn) return `Az első felkészülési nap ${studyStartLabel}`;
     if (current < 0) return 'Az útiterv véget ért. Ismételd át a korábban hibás kérdéseket.';
     const day = daysBetween(data.studyStartsOn, today) + 1;
-    return `${day}. felkészülési nap · ${data.milestones[current].title}`;
+    return `${formatNumber(day)}. felkészülési nap · ${data.milestones[current].title}`;
 };
 
 const studyStatusLine = (today: string, current = currentMilestone(today)): string =>
@@ -497,8 +502,8 @@ const home = (): string => `
     <div class="section-head"><h2>Gyakorlás</h2><a href="#gyakorlas">Összes gyakorló</a></div>
     <div class="card-grid">
         ${tile('◫', data.sampleCatalogue ? 'Rövid mintateszt' : 'Írásbeli teszt', `${testCountLabel}.`, 'test')}
-        ${data.sampleCatalogue ? '' : tile('◉', 'Fajfelismerés', `${photoCards.length} kamarai állatfotó.`, 'photo')}
-        ${tile('◷', 'Vadászati idények', `${seasonCards.length} idénybejegyzés. Jelöld be a határnapokat a naptárban.`, 'season')}
+        ${data.sampleCatalogue ? '' : tile('◉', 'Fajfelismerés', `${formatNumber(photoCards.length)} kamarai állatfotó.`, 'photo')}
+        ${tile('◷', 'Vadászati idények', `${formatNumber(seasonCards.length)} idénybejegyzés. Jelöld be a határnapokat a naptárban.`, 'season')}
     </div>
     <div class="split">${daily()}<div class="panel"><h2>Aktuális mérföldkő</h2>
         ${studyStatusLine(dateKey.format(Date.now()))}
@@ -520,33 +525,33 @@ const answeredByKind = (): Record<CoverageKind, number> => {
 const oralReadiness = (): string => {
     const completedOral = oralTickets.filter(number =>
         oralParts.every(part => progress.oralChecks?.[number]?.[part - 1] === true)).length;
-    return `${completedOral} tételnél jelölted mind az öt alkérdést helyesnek.`;
+    return `${formatNumber(completedOral)} tételnél jelölted mind az öt alkérdést helyesnek.`;
 };
 
 const readiness = (answered = answeredByKind()): string => `
     <div class="rules-grid">
-        <div class="tile"><strong>${progress.bestMock}/50</strong><h3>Írásbeli részpróba</h3><p>Cél 40/50 az app kérdéseiből.</p>
-            <p>${answered.test} / ${testCards.length} kipróbált írásbeli kérdés</p>
+        <div class="tile"><strong>${formatNumber(progress.bestMock)}/50</strong><h3>Írásbeli részpróba</h3><p>Cél 40/50 az app kérdéseiből.</p>
+            <p>${formatNumber(answered.test)} / ${formatNumber(testCards.length)} kipróbált írásbeli kérdés</p>
             <p>${escape(testCountLabel)}.</p>
             <p><a href="#anyagok">Kérdésbank állapota</a></p></div>
-        <div class="tile"><strong>${progress.bestSeason}/10</strong><h3>Idények</h3><p>Legjobb alapidény-pontszám.</p>
+        <div class="tile"><strong>${formatNumber(progress.bestSeason)}/10</strong><h3>Idények</h3><p>Legjobb alapidény-pontszám.</p>
             <p>${typeof progress.bestSeasonChecked === 'number'
-                ? `A jogi válasszal együtt ${progress.bestSeasonChecked}/10 a legjobb önellenőrzött eredményed. Cél 9/10.`
+                ? `A jogi válasszal együtt ${formatRatio(progress.bestSeasonChecked, 10)} a legjobb önellenőrzött eredményed. Cél 9/10.`
                 : 'A jogi válaszokat az eredménynél ellenőrizheted.'}</p>
-            <p>${answered.season} / ${seasonCards.length} megválaszolt idénybejegyzés</p>
-            <p>${progress.confirmedSeasonRules?.length ?? 0} / ${seasonCards.length} helyesnek jelölt jogi válasz</p></div>
-        <div class="tile" id="photo-readiness"><strong>${progress.bestPhoto}/15</strong><h3>Fajfelismerés</h3>
+            <p>${formatNumber(answered.season)} / ${formatNumber(seasonCards.length)} megválaszolt idénybejegyzés</p>
+            <p>${formatNumber(progress.confirmedSeasonRules?.length ?? 0)} / ${formatNumber(seasonCards.length)} helyesnek jelölt jogi válasz</p></div>
+        <div class="tile" id="photo-readiness"><strong>${formatNumber(progress.bestPhoto)}/15</strong><h3>Fajfelismerés</h3>
             <p>Legjobb fajpont az időzített próbán.</p>
             ${latestPhotoSummary(progress.latestPhotoTimed)}
-            <p>${answered.photo} / ${photoCards.length} megválaszolt fajfotó</p>
-            <p>${progress.seenAge?.length ?? 0} / ${photoAgeCount} képhez adtál korcsoportválaszt</p>
-            <p>${photoCards.length} / ${expectedPhotoCount} kamarai fotó elérhető.</p>
+            <p>${formatNumber(answered.photo)} / ${formatNumber(photoCards.length)} megválaszolt fajfotó</p>
+            <p>${formatNumber(progress.seenAge?.length ?? 0)} / ${formatNumber(photoAgeCount)} képhez adtál korcsoportválaszt</p>
+            <p>${formatNumber(photoCards.length)} / ${formatNumber(expectedPhotoCount)} kamarai fotó elérhető.</p>
             ${data.audit.missingPhotos.length ? `<p>Hiányzó fotók · ${data.audit.missingPhotos.map(number =>
-                `<a href="#anyagok/foto/${number}" aria-label="${number}. hiányzó fotó adatlapja">${number}.</a>`).join(' ')}</p>` : ''}</div>
-        <div class="tile"><strong>${progress.oral.length}/${oralTickets.length}</strong><h3>Átnézett szóbeli jegyzet</h3>
+                `<a href="#anyagok/foto/${number}" aria-label="${formatNumber(number)}. hiányzó fotó adatlapja">${formatNumber(number)}.</a>`).join(' ')}</p>` : ''}</div>
+        <div class="tile"><strong>${formatRatio(progress.oral.length, oralTickets.length)}</strong><h3>Átnézett szóbeli jegyzet</h3>
             <p id="oral-readiness">${oralReadiness()}</p>
-            <p>${oralNoteTotal - partialOralCount} / ${oralPartTotal} alkérdéshez van hiányjelzés nélküli vázlat.</p>
-            <p>${partialOralCount} részleges, ${oralPartTotal - oralNoteTotal} jegyzet nélküli alkérdés.</p>
+            <p>${formatNumber(oralNoteTotal - partialOralCount)} / ${formatNumber(oralPartTotal)} alkérdéshez van hiányjelzés nélküli vázlat.</p>
+            <p>${formatNumber(partialOralCount)} részleges, ${formatNumber(oralPartTotal - oralNoteTotal)} jegyzet nélküli alkérdés.</p>
             <p><a href="#szobeli">Szóbeli vázlatok</a></p></div>
     </div>`;
 
@@ -566,10 +571,10 @@ const coveragePlan = (today: string, coverage: CoverageItem[]): string => {
     if (days <= 0) return '';
 
     return `<section class="panel" id="coverage-plan"><h2>Napi ütem az elérhető anyaghoz</h2>
-        <p>A vizsgáig ${days} felkészülési nap van. A napi darabszám felfelé kerekített érték.</p>
+        <p>A vizsgáig ${formatNumber(days)} felkészülési nap van. A napi darabszám felfelé kerekített érték.</p>
         ${list(coverage.map(([label, completed, total]) => {
             const remaining = total - completed;
-            return `${label} · ${remaining} maradt · naponta ${Math.ceil(remaining / days)}`;
+            return `${label} · ${formatNumber(remaining)} maradt · naponta ${formatNumber(Math.ceil(remaining / days))}`;
         }))}
         <p>A fajfotó és a hozzá tartozó korcsoport egy körben is megválaszolható.</p></section>`;
 };
@@ -581,8 +586,8 @@ const milestoneTargetList = (until: string, active: boolean, coverage: CoverageI
     const days = daysBetween(data.studyStartsOn, until) + 1;
     return list(coverage.map(([label, completed, total]) => {
         const target = Math.ceil(total * days / studyDays);
-        if (!active) return `${label} · ${target}`;
-        return `${label} · ${completed} / ${target}${completed >= target ? ' · cél elérve' : ''}`;
+        if (!active) return `${label} · ${formatNumber(target)}`;
+        return `${label} · ${formatNumber(completed)} / ${formatNumber(target)}${completed >= target ? ' · cél elérve' : ''}`;
     }));
 };
 
@@ -596,7 +601,7 @@ const roadmap = (): string => {
     const current = currentMilestone(today);
     const answered = answeredByKind();
     const coverage = coverageItems(answered);
-    return `<div class="page-head"><h1>${studyDays} napos útiterv</h1>${studyStatusLine(today, current)}</div>` +
+    return `<div class="page-head"><h1>${formatNumber(studyDays)} napos útiterv</h1>${studyStatusLine(today, current)}</div>` +
         readiness(answered) + `<div id="study-coverage">${coveragePlan(today, coverage)}</div>` +
         `<div class="section-head"><h2>Mikor hol tarts?</h2></div><div class="stack">${data.milestones.map((stage, index) => `
             <section class="panel road-card${index === current ? ' active' : ''}"${index === current ? ' aria-current="step"' : ''}>
@@ -646,17 +651,17 @@ const refreshStudyDay = (now: number): void => {
 
 const writtenPoolDescription = (pool?: WrittenPool): string => {
     if (!pool) return 'Az indításkori kérdéskészlet ismeretlen.';
-    const counts = `${pool.size} kérdés${pool.ownQuestions ? ` · ${pool.size - pool.ownQuestions} kamarai és ${pool.ownQuestions} saját` : ''}`;
+    const counts = `${formatNumber(pool.size)} kérdés${pool.ownQuestions ? ` · ${formatNumber(pool.size - pool.ownQuestions)} kamarai és ${formatNumber(pool.ownQuestions)} saját kiegészítő kérdés` : ''}`;
     if (pool.topic) return `Indításkori készlet a „${pool.topic}” témakörben · ${counts}.`;
     if (pool.ownQuestions !== undefined) return `Indításkori készlet · ${counts}.`;
-    return `Indításkor ${pool.size} / ${pool.matchedKeys} kamarai kérdés volt gyakorolható.`;
+    return `Indításkor ${formatNumber(pool.size)} / ${formatNumber(pool.matchedKeys)} kamarai kérdés volt gyakorolható.`;
 };
 
 const writtenPoolCaption = (pool?: WrittenPool): string => {
     if (!pool) return 'Ismeretlen indításkori készlet';
-    if (pool.topic) return `${pool.topic} · ${pool.size} kérdés`;
-    if (pool.ownQuestions !== undefined) return `Indítási készlet · ${pool.size} kérdés`;
-    return `Indítási készlet · ${pool.size} / ${pool.matchedKeys}`;
+    if (pool.topic) return `${pool.topic} · ${formatNumber(pool.size)} kérdés`;
+    if (pool.ownQuestions !== undefined) return `Indítási készlet · ${formatNumber(pool.size)} kérdés`;
+    return `Indítási készlet · ${formatNumber(pool.size)} / ${formatNumber(pool.matchedKeys)}`;
 };
 
 const testTopicOptions = (): string => {
@@ -668,9 +673,9 @@ const testTopicOptions = (): string => {
         unanswered.set(card.lesson, unanswered.get(card.lesson)! - 1);
         allUnanswered--;
     }
-    return `<option value="">Vegyes kérdések · ${allUnanswered} új / ${testCards.length}</option>` +
+    return `<option value="">Vegyes kérdések · ${formatNumber(allUnanswered)} új / ${formatNumber(testCards.length)}</option>` +
         [...testTopics].map(([topic, total]) =>
-            `<option value="${escape(topic)}">${escape(data.lessons[topic].title)} · ${unanswered.get(topic)} új / ${total}</option>`
+            `<option value="${escape(topic)}">${escape(data.lessons[topic].title)} · ${formatNumber(unanswered.get(topic) ?? 0)} új / ${formatNumber(total)}</option>`
         ).join('');
 };
 
@@ -682,8 +687,8 @@ const practice = (): string => {
         photo: 'Nyolc kép, saját tempóban. Írd be a faj nevét, majd nézd át a vázlatot.',
         photoTimed: '15 kép vizsgabontásban, képenként 20 másodperc. Csoportonként a megválaszolatlan képek kerülnek előre a sorsolásban. Az öt trófeás képen külön korcsoportpontot kapsz.',
         season: `Tíz faj alapidénye és a hozzájuk tartozó jogi feltételek a ${data.seasonVersion} időállapot szerint. A mentett eredménynél jelöld, melyik jogi válaszod helyes.`,
-        seasonAll: `Mind a ${seasonCards.length} faj-, ivar- és korcsoportbejegyzés egy folytatható körben. A jogi válaszokat a megoldásoknál értékelheted.`,
-        review: `${progress.review.length} feladat vár ismétlésre a legutóbb hibás válaszokból.`,
+        seasonAll: `Mind a ${formatNumber(seasonCards.length)} faj-, ivar- és korcsoportbejegyzés egy folytatható körben. A jogi válaszokat a megoldásoknál értékelheted.`,
+        review: `${formatNumber(progress.review.length)} feladat vár ismétlésre a legutóbb hibás válaszokból.`,
     };
     return head('Gyakorlás', 'Válassz egy rövid kört, vagy mérd fel magad vizsgaidőben.') +
         '<div class="actions practice-links"><a class="button quiet" href="#anyagok">Anyaglista megnyitása</a></div>' +
@@ -740,8 +745,8 @@ const oralRecording = (): string => {
 };
 
 const oralCheckSummary = (checks: OralCheck | undefined): string =>
-    `Saját értékelés · ${checks?.filter(check => check === true).length ?? 0}/${oralParts.length} helyes ·
-    ${checks?.filter(check => check !== null).length ?? 0} értékelt.`;
+    `Saját értékelés · ${formatRatio(checks?.filter(check => check === true).length ?? 0, oralParts.length)} helyes ·
+    ${formatNumber(checks?.filter(check => check !== null).length ?? 0)} értékelt.`;
 
 const oralCheckStatus = (number: number): string => {
     if (oralChecksSaving.has(number)) return 'Mentés…';
@@ -750,12 +755,12 @@ const oralCheckStatus = (number: number): string => {
 };
 
 const oralReviewTickets = (): number[] => oralTickets.filter(number => progress.oralChecks?.[number]?.includes(false));
-const oralReviewLabel = (count: number): string => `Ismétlendő tétel húzása (${count}) · ${oralPreparationMinutes} perc`;
+const oralReviewLabel = (count: number): string => `Ismétlendő tétel húzása (${formatNumber(count)}) · ${formatNumber(oralPreparationMinutes)} perc`;
 
 const oralTicketLabel = (number: number): string => {
     const coverage = oralCoverageByTicket.get(number)!;
     const reviewed = progress.oral.includes(number) ? ', jegyzet átnézve' : '';
-    return `${number}. tétel, ${coverage.notes - coverage.partial}/${oralParts.length} alkérdéshez van hiányjelzés nélküli vázlat${reviewed}`;
+    return `${formatNumber(number)}. tétel, ${formatRatio(coverage.notes - coverage.partial, oralParts.length)} alkérdéshez van hiányjelzés nélküli vázlat${reviewed}`;
 };
 
 const oralTicketGrid = (): string => [...oralCoverageByTicket].filter(([, coverage]) => {
@@ -763,10 +768,10 @@ const oralTicketGrid = (): string => [...oralCoverageByTicket].filter(([, covera
     return oralCoverageFilter === 'all' || complete === (oralCoverageFilter === 'complete');
 }).map(([number, coverage]) => {
     const done = progress.oral.includes(number);
-    const ratio = `${coverage.notes - coverage.partial}/${oralParts.length}`;
+    const ratio = formatRatio(coverage.notes - coverage.partial, oralParts.length);
     return `<button type="button" class="oral-number ${done ? 'done' : ''} ${number === oralNumber ? 'selected' : ''}"
         data-action="oral-${number}" aria-label="${oralTicketLabel(number)}"
-        aria-pressed="${number === oralNumber}">${number}<small>${ratio}</small></button>`;
+        aria-pressed="${number === oralNumber}">${formatNumber(number)}<small>${ratio}</small></button>`;
 }).join('');
 
 const oralMarkLabel = (checked: boolean): string =>
@@ -775,9 +780,9 @@ const oralMarkLabel = (checked: boolean): string =>
 const oralGapIndex = (): string => {
     const gaps = oralTickets.flatMap(number => oralParts.filter(part =>
         !data.oralStudy.tickets[number][part]?.length || data.oralStudy.partial[number]?.[part]
-    ).map(part => `<li><a href="#szobeli/${number}/${part}">${number}/${part}. ${escape(data.oralStudy.titles[number][part - 1])}</a></li>`));
+    ).map(part => `<li><a href="#szobeli/${number}/${part}">${formatRatio(number, part)}. ${escape(data.oralStudy.titles[number][part - 1])}</a></li>`));
     return gaps.length ? `<details class="oral-index oral-gap-index">
-        <summary>Alkérdések hiányjelzéssel (${gaps.length})</summary><ul>${gaps.join('')}</ul></details>` : '';
+        <summary>Alkérdések hiányjelzéssel (${formatNumber(gaps.length)})</summary><ul>${gaps.join('')}</ul></details>` : '';
 };
 
 const oral = (): string => {
@@ -791,38 +796,38 @@ const oral = (): string => {
     const oralWithGaps = oralTickets.length - oralWithoutGaps;
     return head('Szóbeli tételek', 'Mondd fel hangosan a választ, majd ellenőrizd a mintaválasz alapján és jelöld az állapotod.') +
         `<section class="panel"><h2>${oralCoverage}</h2>
-            <p class="note">${oralNotesForEveryPart}/${oralTickets.length} tételnél mind az öt alkérdéshez van jegyzet. A megjelölt részleges vázlatok száma: ${partialOralCount}.</p>
-            <p><span id="oral-mark-count">${progress.oral.length}</span>/${oralTickets.length} tétel elérhető jegyzete átnézve.</p>
+            <p class="note">${formatRatio(oralNotesForEveryPart, oralTickets.length)} tételnél mind az öt alkérdéshez van jegyzet. A megjelölt részleges vázlatok száma: ${formatNumber(partialOralCount)}.</p>
+            <p><span id="oral-mark-count">${formatNumber(progress.oral.length)}</span>/${formatNumber(oralTickets.length)} tétel elérhető jegyzete átnézve.</p>
             <progress id="oral-mark-progress" value="${progress.oral.length}" max="${oralTickets.length}" aria-label="Átnézett szóbeli jegyzetek"></progress>
-            <div class="actions oral-actions">${button('oral-draw', `${oralDraw ? 'Új tétel húzása' : 'Véletlen tétel'} · ${oralPreparationMinutes} perc`, 'secondary')}
+            <div class="actions oral-actions">${button('oral-draw', `${oralDraw ? 'Új tétel húzása' : 'Véletlen tétel'} · ${formatNumber(oralPreparationMinutes)} perc`, 'secondary')}
                 <button type="button" class="button secondary" data-action="oral-review-draw"${reviewCount ? '' : ' hidden'}>${oralReviewLabel(reviewCount)}</button>
                 <output id="oral-clock" class="quiz-clock" role="timer" ${oralDraw ? '' : 'hidden'}
-                    aria-label="Szóbeli felkészülési idő${oralDraw ? ` · ${oralDraw.number}. tétel` : ''}"></output>
+                    aria-label="Szóbeli felkészülési idő${oralDraw ? ` · ${formatNumber(oralDraw.number)}. tétel` : ''}"></output>
                 <span id="oral-clock-status" class="visually-hidden" role="status"></span>
-                ${oralDraw && oralDraw.number !== oralNumber ? button('oral-resume', `Vissza a húzott ${oralDraw.number}. tételhez`, 'quiet') : ''}</div>
+                ${oralDraw && oralDraw.number !== oralNumber ? button('oral-resume', `Vissza a húzott ${formatNumber(oralDraw.number)}. tételhez`, 'quiet') : ''}</div>
             <details class="oral-index"><summary>Tétel kiválasztása</summary>
             <label class="practice-topic">Vázlat állapota <select id="oral-coverage-filter" class="field">
-                <option value="all"${oralCoverageFilter === 'all' ? ' selected' : ''}>Mind az ${oralTickets.length} tétel</option>
-                <option value="complete"${oralCoverageFilter === 'complete' ? ' selected' : ''}${oralWithoutGaps ? '' : ' disabled'}>Nincs jelzett hiány · ${oralWithoutGaps}</option>
-                <option value="incomplete"${oralCoverageFilter === 'incomplete' ? ' selected' : ''}${oralWithGaps ? '' : ' disabled'}>Van jelzett hiány · ${oralWithGaps}</option>
+                <option value="all"${oralCoverageFilter === 'all' ? ' selected' : ''}>Mind az ${formatNumber(oralTickets.length)} tétel</option>
+                <option value="complete"${oralCoverageFilter === 'complete' ? ' selected' : ''}${oralWithoutGaps ? '' : ' disabled'}>Nincs jelzett hiány · ${formatNumber(oralWithoutGaps)}</option>
+                <option value="incomplete"${oralCoverageFilter === 'incomplete' ? ' selected' : ''}${oralWithGaps ? '' : ' disabled'}>Van jelzett hiány · ${formatNumber(oralWithGaps)}</option>
             </select></label>
             <p class="note">A 4/5 azt jelenti, hogy öt alkérdésből négyhez van hiányjelzés nélküli vázlat.</p>
             <div class="oral-grid" id="oral-ticket-grid">${oralTicketGrid()}</div></details>
             ${oralGapIndex()}
             <section class="oral-detail" aria-labelledby="oral-title">
-                <h3 id="oral-title" tabindex="-1">${oralNumber}. tétel <span id="oral-mark-state"${checked ? '' : ' hidden'}>· jegyzet átnézve</span></h3>
-                <p class="note">Az öt alkérdésből ${coverage.notes} kapott jegyzetet.${coverage.partial ? ` ${coverage.partial} alkérdés vázlata részleges.` : ''}</p>
+                <h3 id="oral-title" tabindex="-1">${formatNumber(oralNumber)}. tétel <span id="oral-mark-state"${checked ? '' : ' hidden'}>· jegyzet átnézve</span></h3>
+                <p class="note">Az öt alkérdésből ${formatNumber(coverage.notes)} kapott jegyzetet.${coverage.partial ? ` ${formatNumber(coverage.partial)} alkérdés vázlata részleges.` : ''}</p>
                 ${oralRecording()}
                 <form id="oral-check-form" data-number="${oralNumber}">
                 ${oralParts.map(number => {
                     const keys = ticket[number];
                     const partial = data.oralStudy.partial[oralNumber]?.[number];
                     const check = checks?.[number - 1];
-                    return `<section class="oral-part"><h4 id="oral-part-${number}" tabindex="-1">${number}. ${escape(titles[number - 1])}</h4>
+                    return `<section class="oral-part"><h4 id="oral-part-${number}" tabindex="-1">${formatNumber(number)}. ${escape(titles[number - 1])}</h4>
                         ${partial ? `<p class="note">A vázlatból még hiányzik: ${escape(partial)}</p>` : ''}
                         ${keys?.length ? keys.map(oralAnswer).join('') : '<p class="note">Nincs helyi vázlat.</p>'}
                         <label>Saját értékelés
-                            <select class="field" name="part-${number}" aria-label="${number}. alkérdés saját értékelése">
+                            <select class="field" name="part-${number}" aria-label="${formatNumber(number)}. alkérdés saját értékelése">
                                 <option value=""${check == null ? ' selected' : ''}>Még nincs értékelve</option>
                                 <option value="true"${check === true ? ' selected' : ''}>Helyes és teljes</option>
                                 <option value="false"${check === false ? ' selected' : ''}>Ismétlendő</option>
@@ -840,8 +845,8 @@ const oral = (): string => {
 
 const history = (): string => head('Haladás', 'Itt nyithatod vissza a mentett köröket és követheted a szóbeli felkészülésed.') +
     readiness() + `<div class="split">${daily()}<div class="panel"><h2>Ismétlés</h2>
-    <p>${progress.total} befejezett kör · ${progress.seen.length} különböző feladat</p>
-    <p>${progress.review.length} ismétlendő feladat</p>
+    <p>${formatNumber(progress.total)} befejezett kör · ${formatNumber(progress.seen.length)} különböző feladat</p>
+    <p>${formatNumber(progress.review.length)} ismétlendő feladat</p>
     ${progress.review.length ? `<div class="source-links">${button('start-review', 'Ismétlés indítása', 'secondary')}</div>` : ''}
     </div></div><div class="section-head"><h2>Mentett tesztek</h2></div><section class="panel history-scroll">
     ${progress.history.length ? `<table class="history-table"><thead><tr><th scope="col">Időpont</th><th scope="col">Gyakorló</th><th scope="col">Eredmény</th><th scope="col">XP</th></tr></thead>
@@ -849,7 +854,7 @@ const history = (): string => head('Haladás', 'Itt nyithatod vissza a mentett k
         const info = data.modes[attempt.mode];
         return `<tr><td>${escape(displayDate.format(new Date(attempt.completed_at)))}</td>
             <td>${escape(info.name)}${info.kind === 'test' ? `<br><small>${escape(writtenPoolCaption(attempt.writtenPool))}</small>` : ''}</td>
-            <td><a href="#eredmeny/${escape(attempt.id)}" aria-label="Megoldások megnyitása, ${attempt.correct} / ${attempt.total} pont">${attempt.correct}/${attempt.total}</a></td><td>+${attempt.xp}</td></tr>`;
+            <td><a href="#eredmeny/${escape(attempt.id)}" aria-label="Megoldások megnyitása, ${formatNumber(attempt.correct)} / ${formatNumber(attempt.total)} pont">${formatRatio(attempt.correct, attempt.total)}</a></td><td>+${formatNumber(attempt.xp)}</td></tr>`;
     }).join('')}</tbody></table>`
         : '<p class="empty">Az első befejezett gyakorlás után itt látod az eredményt.</p>'}</section>`;
 
@@ -859,14 +864,14 @@ const linksPage = (): string => head('Linkgyűjtemény', `Kamarai, kiadói és s
             .map(link => `<li><a href="${escape(link.url)}" target="_blank" rel="noopener noreferrer">
                 ${escape(link.label)}<small>${escape(link.detail)}</small></a></li>`).join('')}</ul></section>`).join('')}
         <section class="panel"><h2>A felhasznált kiadás</h2>
-        ${data.sampleCatalogue ? '<p>A nyilvános minta saját feladatokat, szóbeli vázlatokat és idényeket tartalmaz.</p>' : `<p>OMVK 2025 · ${data.audit.bankQuestions} számozott kérdés, ebből ${chamberCards.length} pontozható.</p>
-        ${data.audit.missingKeys.length ? `<p>Hiányzó megoldások · ${data.audit.missingKeys.join(', ')}.</p>` : ''}
-        ${data.audit.duplicateKeys.length ? `<p>Ismétlődő megoldások · ${data.audit.duplicateKeys.join(', ')}.</p>` : ''}
-        ${data.audit.extraKeys.length ? `<p>Kérdés nélküli megoldások · ${data.audit.extraKeys.join(', ')}.</p>` : ''}
-        ${data.audit.conflictingKeys.length ? `<p>Eltérő válaszok azonos sorszámhoz: ${data.audit.conflictingKeys.join(', ')}.</p>` : ''}
-        <p>A fotósorozat ${data.audit.numberedPhotos} számozott képet tartalmaz.</p>
-        ${data.audit.skippedPhotoNumbers.length ? `<p>A 2026-os nyomtatott kötet és a kamarai fotómappa kihagyja a(z) ${data.audit.skippedPhotoNumbers.join('. és ')}. sorszámot.</p>` : ''}
-        ${data.audit.missingPhotos.length ? `<p>Hiányzó fotók · ${data.audit.missingPhotos.join(', ')}.</p>` : ''}`}
+        ${data.sampleCatalogue ? '<p>A nyilvános minta saját feladatokat, szóbeli vázlatokat és idényeket tartalmaz.</p>' : `<p>OMVK 2025 · ${formatNumber(data.audit.bankQuestions)} számozott kérdés, ebből ${formatNumber(chamberCards.length)} pontozható.</p>
+        ${data.audit.missingKeys.length ? `<p>Hiányzó megoldások · ${data.audit.missingKeys.map(formatNumber).join(', ')}.</p>` : ''}
+        ${data.audit.duplicateKeys.length ? `<p>Ismétlődő megoldások · ${data.audit.duplicateKeys.map(formatNumber).join(', ')}.</p>` : ''}
+        ${data.audit.extraKeys.length ? `<p>Kérdés nélküli megoldások · ${data.audit.extraKeys.map(formatNumber).join(', ')}.</p>` : ''}
+        ${data.audit.conflictingKeys.length ? `<p>Eltérő válaszok azonos sorszámhoz: ${data.audit.conflictingKeys.map(formatNumber).join(', ')}.</p>` : ''}
+        <p>A fotósorozat ${formatNumber(data.audit.numberedPhotos)} számozott képet tartalmaz.</p>
+        ${data.audit.skippedPhotoNumbers.length ? `<p>A 2026-os nyomtatott kötet és a kamarai fotómappa kihagyja a(z) ${data.audit.skippedPhotoNumbers.map(formatNumber).join('. és ')}. sorszámot.</p>` : ''}
+        ${data.audit.missingPhotos.length ? `<p>Hiányzó fotók · ${data.audit.missingPhotos.map(formatNumber).join(', ')}.</p>` : ''}`}
         <p>Idények · ${escape(data.seasonVersion)} jogszabályi időállapot, összevetve a 2026/27-es OMVK naptárral.</p></section></div>`;
 
 const shuffle = <T,>(values: T[]): T[] => {
@@ -992,7 +997,7 @@ const bankStatusLabels: Record<QuestionState, string> = {
 };
 
 const bankFilterLabels: Record<BankFilter, string> = {
-    all: `Mind az ${data.audit.bankQuestions} kérdés`,
+    all: `Mind az ${formatNumber(data.audit.bankQuestions)} kérdés`,
     unanswered: 'Megválaszolatlan pontozható kérdések',
     inventory: 'Csak leltárban szereplő kérdések',
     key: 'Kérdések egyértelmű megoldás nélkül',
@@ -1018,7 +1023,7 @@ const ensureVisibleBankPage = (numbers: number[]): void => {
 
 const bankPageOptions = (numbers: number[]): string => numbers.length
     ? [...new Set(numbers.map(bankPageOf))].map(page => `<option value="${page}"${page === bankPage ? ' selected' : ''}>
-        ${page * bankPageSize + 1}–${Math.min((page + 1) * bankPageSize, data.audit.bankQuestions)}</option>`).join('')
+        ${formatNumber(page * bankPageSize + 1)}–${formatNumber(Math.min((page + 1) * bankPageSize, data.audit.bankQuestions))}</option>`).join('')
     : '<option value="">—</option>';
 
 const bankIndex = (numbers: number[]): string => {
@@ -1029,7 +1034,7 @@ const bankIndex = (numbers: number[]): string => {
         const state = data.audit.questionStates[number];
         const status = state === 'practice' && seen.has(`q-${number}`) ? 'Válaszoltál' : bankStatusLabels[state];
         return `<li><button type="button" class="bank-question" data-action="bank-${number}" aria-controls="bank-preview">
-            <strong>${number}.</strong> ${escape(status)}</button></li>`;
+            <strong>${formatNumber(number)}.</strong> ${escape(status)}</button></li>`;
     }).join('')}</ul>`;
 };
 
@@ -1045,24 +1050,24 @@ const updateBankIndex = (numbers: number[]): void => {
     page.innerHTML = bankPageOptions(numbers);
     main.querySelector('#bank-index')!.innerHTML = bankIndex(numbers);
     const count = main.querySelector('#bank-filter-count')!;
-    const label = `${numbers.length} sorszám`;
+    const label = `${formatNumber(numbers.length)} sorszám`;
     if (count.textContent !== label) count.textContent = label;
 };
 
 const keyIssue = (question: UnscoredQuestion): string => {
     const number = Number(question.id.slice(2));
     if (data.audit.conflictingKeys.includes(number)) {
-        return `A ${number}. kérdéshez több eltérő megoldás szerepel a forrásban. A kérdés pontozás nélkül nyitható meg.`;
+        return `A ${formatNumber(number)}. kérdéshez több eltérő megoldás szerepel a forrásban. A kérdés pontozás nélkül nyitható meg.`;
     }
-    const missing = `A ${number}. kérdéshez nincs megoldás a forrásban.`;
+    const missing = `A ${formatNumber(number)}. kérdéshez nincs megoldás a forrásban.`;
     const row = question.keyRowAtPosition;
     if (!row) return missing;
-    const position = `A megoldások között a ${number}. helyen „${row.text}” áll.`;
+    const position = `A megoldások között a ${formatNumber(number)}. helyen „${row.text}” áll.`;
     if (data.audit.extraKeys.includes(row.number)) {
-        return `${missing} ${position} A Wordben ${row.number}. sorszámú kérdés nincs.`;
+        return `${missing} ${position} A Wordben ${formatNumber(row.number)}. sorszámú kérdés nincs.`;
     }
     if (data.audit.duplicateKeys.includes(row.number)) {
-        return `${missing} ${position} A ${row.number}. sorszám a megoldások között ismétlődik.`;
+        return `${missing} ${position} A ${formatNumber(row.number)}. sorszám a megoldások között ismétlődik.`;
     }
     return `${missing} ${position}`;
 };
@@ -1074,7 +1079,7 @@ const bankPreview = (): string => {
     const ungraded = ungradedQuestions.get(id);
     const question = scored ?? ungraded;
     const status = data.audit.questionStates[bankQuestion];
-    if (!question?.options) return `<h3 id="bank-preview-title" tabindex="-1">OMVK 2025 · ${bankQuestion}. kérdés</h3>
+    if (!question?.options) return `<h3 id="bank-preview-title" tabindex="-1">OMVK 2025 · ${formatNumber(bankQuestion)}. kérdés</h3>
         <p class="note">${escape(bankStatusLabels[status])}.</p>
         ${status === 'source' ? `<p>A kamarai forrásban szerepel a három válaszlehetőség és a megoldás.
             Az appban ehhez a tételhez a leltári sorszám látható.</p>${source(bankSource)}` : ''}`;
@@ -1082,7 +1087,7 @@ const bankPreview = (): string => {
     const noteKey = data.ungradedNotes?.[id];
     const note = ungraded && noteKey ? data.oralStudy.answers[noteKey] : undefined;
     const inferred = ungraded ? data.sourceInferredAnswers?.[id] : undefined;
-    return `<h3 id="bank-preview-title" tabindex="-1">${escape(question.origin)}</h3>
+    return `<h3 id="bank-preview-title" tabindex="-1">${escape(formatOrigin(question.origin))}</h3>
         <p>${escape(question.prompt)}</p>
         <ol class="bank-options" type="a">${question.options.map(option => `<li>${escape(option)}</li>`).join('')}</ol>
         ${scored ? `<details class="help"><summary>Pontozott válasz</summary>
@@ -1108,7 +1113,7 @@ const selectVisiblePhoto = (numbers: number[]): void => {
 
 const photoIndexOptions = (numbers: number[]): string => numbers.length ? numbers.map(number =>
     `<option value="${number}"${number === photoNumber ? ' selected' : ''}>
-        ${number}.${data.audit.skippedPhotoNumbers.includes(number) ? ' · számozási ugrás'
+        ${formatNumber(number)}.${data.audit.skippedPhotoNumbers.includes(number) ? ' · számozási ugrás'
             : data.audit.missingPhotos.includes(number) ? ' · hiányzik a forrásból' : ''}</option>`).join('')
     : '<option value="">—</option>';
 
@@ -1119,13 +1124,13 @@ const photoPreview = (): string => {
         const labels = ['Kamarai fotómappa', 'A fajfotók készítői', 'Nyomtatott kamarai vizsgakötet'];
         const photoSources = data.links.filter(link => labels.includes(link.label));
         const explanation = data.audit.skippedPhotoNumbers.includes(photoNumber)
-            ? `A(z) ${photoNumber}. sorszám számozási ugrás. Ehhez a sorszámhoz a 2026-os nyomtatott kötetben és a kamarai fotómappában sincs kép.`
-            : `A(z) ${photoNumber}. sorszámhoz nem érhető el kép a közzétett mappában.`;
+            ? `A(z) ${formatNumber(photoNumber)}. sorszám számozási ugrás. Ehhez a sorszámhoz a 2026-os nyomtatott kötetben és a kamarai fotómappában sincs kép.`
+            : `A(z) ${formatNumber(photoNumber)}. sorszámhoz nem érhető el kép a közzétett mappában.`;
         return `<p>${escape(explanation)}</p>${sources(photoSources)}`;
     }
     const aliases = data.photoAliases[card.answer];
-    return `<p class="print-only photo-print-title">Kamarai fajfotó · ${card.photo}.</p>
-        <img class="quiz-picture" src="photo.php?id=${card.photo}" alt="${card.photo}. kamarai fajfotó"
+    return `<p class="print-only photo-print-title">Kamarai fajfotó · ${formatNumber(photoNumber)}.</p>
+        <img class="quiz-picture" src="photo.php?id=${photoNumber}" alt="${formatNumber(photoNumber)}. kamarai fajfotó"
         width="740" height="390" loading="lazy" decoding="async">
         <div class="actions">${button('photo-print', 'Kép nyomtatása', 'quiet')}</div>
         <p class="error" id="photo-print-status" role="status"></p>
@@ -1154,38 +1159,38 @@ const materials = (): string => {
     `<div class="stack">
         <section class="panel" id="bank-overview"><h2>Elérhető tananyag</h2>
             ${list([
-                `Írásbeli · ${testCountLabel}, ${testCards.length} megoldás, ${testCards.reduce((sum, card) => sum + (card.options?.length ?? 0), 0)} válaszlehetőség.`,
-                `Fajfelismerés · ${photoCards.length} fotó, ebből ${photoAgeCount} korcsoportválasszal.`,
-                `Idények · ${seasonCards.length} alapidény válasszal.`,
-                `Szóbeli · ${oralTickets.length} tétel, ${oralNoteTotal} alkérdéshez jegyzet, ebből ${partialOralCount} részleges.`,
+                `Írásbeli · ${testCountLabel}, ${formatNumber(testCards.length)} megoldás, ${formatNumber(testCards.reduce((sum, card) => sum + (card.options?.length ?? 0), 0))} válaszlehetőség.`,
+                `Fajfelismerés · ${formatNumber(photoCards.length)} fotó, ebből ${formatNumber(photoAgeCount)} korcsoportválasszal.`,
+                `Idények · ${formatNumber(seasonCards.length)} alapidény válasszal.`,
+                `Szóbeli · ${formatNumber(oralTickets.length)} tétel, ${formatNumber(oralNoteTotal)} alkérdéshez jegyzet, ebből ${formatNumber(partialOralCount)} részleges.`,
             ])}
             ${testTopics.size ? `<details class="help"><summary>Írásbeli kérdések témakörönként</summary>
-                ${list([...testTopics].map(([topic, count]) => `${data.lessons[topic]?.title ?? topic} · ${count} kérdés`))}</details>` : ''}
+                ${list([...testTopics].map(([topic, count]) => `${data.lessons[topic]?.title ?? topic} · ${formatNumber(count)} kérdés`))}</details>` : ''}
         </section>
         <section class="panel"><h2>Írásbeli kérdésbank</h2>
-            <p>A kamarai forrás ${data.audit.bankQuestions} kérdéséből ${chamberCards.length} pontozható az appban${data.audit.matchedKeys > chamberCards.length
-                ? `. További ${data.audit.matchedKeys - chamberCards.length} kérdés csak sorszámmal szerepel` : ''}.</p>
-            ${ungradedQuestions.size ? `<details class="help"><summary>Hiányos vagy ellentmondó megoldások · ${ungradedQuestions.size} kérdés</summary>
+            <p>A kamarai forrás ${formatNumber(data.audit.bankQuestions)} kérdéséből ${formatNumber(chamberCards.length)} pontozható az appban${data.audit.matchedKeys > chamberCards.length
+                ? `. További ${formatNumber(data.audit.matchedKeys - chamberCards.length)} kérdés csak sorszámmal szerepel` : ''}.</p>
+            ${ungradedQuestions.size ? `<details class="help"><summary>Hiányos vagy ellentmondó megoldások · ${formatNumber(ungradedQuestions.size)} kérdés</summary>
                 ${list([...ungradedQuestions.values()].map(keyIssue))}
                 <div class="source-links" id="bank-key-issues">${[...ungradedQuestions.values()].map(question => {
-                    const number = question.id.slice(2);
-                    return button(`bank-open-${number}`, `${number}. kérdés megnyitása`, 'quiet');
+                    const number = Number(question.id.slice(2));
+                    return button(`bank-open-${number}`, `${formatNumber(number)}. kérdés megnyitása`, 'quiet');
                 }).join('')}</div></details>` : ''}
             <label class="material-select">Kérdések szűrése <select class="field" id="bank-filter">
                 ${Object.entries(bankFilterLabels).map(([filter, label]) =>
                     `<option value="${filter}"${filter === bankFilter ? ' selected' : ''}>${label}</option>`).join('')}
             </select></label>
-            <p id="bank-filter-count" class="note" role="status">${bankNumbers.length} sorszám</p>
+            <p id="bank-filter-count" class="note" role="status">${formatNumber(bankNumbers.length)} sorszám</p>
             <label class="material-select">Kérdéssorszám <select class="field" id="bank-page"${bankNumbers.length ? '' : ' disabled'}>
                 ${bankPageOptions(bankNumbers)}</select></label>
             <div id="bank-index">${bankIndex(bankNumbers)}</div>
             <section id="bank-preview" class="bank-preview" aria-label="Kiválasztott kamarai kérdés">${bankPreview()}</section>
         </section>
         <section class="panel" id="material-photos"><h2>Kamarai fajfotók</h2>
-            <p>${photoCards.length} kép. A sorszám az eredeti képsorozaté.</p>
+            <p>${formatNumber(photoCards.length)} kép. A sorszám az eredeti képsorozaté.</p>
             ${photoCards.length ? `<details class="help"><summary>Fotók kategóriánként</summary>
                 ${list(Object.entries(photoCategories).map(([category, label]) =>
-                    `${label} · ${photoCards.filter(card => card.category === category).length} fotó`))}</details>` : ''}
+                    `${label} · ${formatNumber(photoCards.filter(card => card.category === category).length)} fotó`))}</details>` : ''}
             <label class="material-select">Fotók szűrése <select class="field" id="photo-filter">
                 ${Object.entries(photoFilterLabels).map(([filter, label]) =>
                     `<option value="${filter}"${filter === photoFilter ? ' selected' : ''}>${label}</option>`).join('')}
@@ -1196,9 +1201,9 @@ const materials = (): string => {
                 aria-label="Kiválasztott kamarai fotó">${photoPreview()}</div>
         </section>
         <section class="panel"><h2>Országos alapidények</h2>
-            <p>${seasonCards.length} faj-, ivar- és korcsoportbejegyzés · ${escape(data.seasonVersion)} jogszabályi időállapot</p>
+            <p>${formatNumber(seasonCards.length)} faj-, ivar- és korcsoportbejegyzés · ${escape(data.seasonVersion)} jogszabályi időállapot</p>
             <div class="actions practice-links">${button('start-seasonAll', draftStore.rounds.seasonAll
-                ? 'Összes idény · folytatás' : `Mind a ${seasonCards.length} idény gyakorlása`, 'secondary')}</div>
+                ? 'Összes idény · folytatás' : `Mind a ${formatNumber(seasonCards.length)} idény gyakorlása`, 'secondary')}</div>
             <table class="season-table"><thead><tr><th scope="col">Faj, ivar vagy korcsoport</th><th scope="col">Alapidény</th></tr></thead>
             <tbody>${seasonMaterialRows()}</tbody></table>
             ${sources(data.lessons.idenyek.links)}
@@ -1223,9 +1228,9 @@ const hint = (card: Card, open = false): string => {
     const checkedOn = card.kind === 'season' ? data.seasonCheckedOn : card.kind === 'photo' ? data.photoCheckedOn : data.checkedOn;
     return `<details class="help"${open ? ' open' : ''}><summary>${escape(title)}</summary>
         ${note ? oralNoteContent(note) : lessonContent(lesson)}${related.length ? `<div class="source-links">${related.slice(0, 3).map(number =>
-            button(`oral-open-${number}`, `${number}. szóbeli tétel`, 'quiet')).join('')}</div>` : ''}
+            button(`oral-open-${number}`, `${formatNumber(number)}. szóbeli tétel`, 'quiet')).join('')}</div>` : ''}
         ${card.note ? `<p>${escape(card.note)}</p>` : ''}
-        <p class="note">${card.kind === 'season' ? escape(card.origin) : source({ label: card.origin, url: bankSource.url })}
+        <p class="note">${card.kind === 'season' ? escape(formatOrigin(card.origin)) : source({ label: formatOrigin(card.origin), url: bankSource.url })}
         ${card.kind === 'season' ? `· Időállapot ${escape(data.seasonVersion)}` : ''}
         · Ellenőrizve ${escape(checkedOn)}</p></details>`;
 };
@@ -1292,7 +1297,7 @@ const readSeasonRule = (form: HTMLFormElement): string | null => {
     const field = form.querySelector<HTMLTextAreaElement>('[name="season-rule"]')!;
     const answer = field.value.replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim();
     if (answer.length <= seasonRuleLimit) return answer;
-    form.querySelector('#season-error')!.textContent = `A jogi válasz legfeljebb ${seasonRuleLimit} karakter lehet.`;
+    form.querySelector('#season-error')!.textContent = `A jogi válasz legfeljebb ${formatNumber(seasonRuleLimit)} karakter lehet.`;
     field.focus();
     return null;
 };
@@ -1303,12 +1308,12 @@ const mockControls = (round: Draft, answered: number): string => `
         ${round.index + 1 < round.ids.length ? button(`mock-question-${round.index + 1}`, 'Következő', 'secondary') : ''}
         ${round.answers[round.ids[round.index]] ? button('mock-clear', 'Válasz törlése', 'quiet') : ''}
     </div>
-    <details class="mock-index"><summary>Kérdéslista · ${answered}/${round.ids.length} megválaszolva</summary>
+    <details class="mock-index"><summary>Kérdéslista · ${formatRatio(answered, round.ids.length)} megválaszolva</summary>
         <div class="mock-grid">${round.ids.map((id, index) => {
             const done = Boolean(round.answers[id]);
             return `<button type="button" class="mock-number${done ? ' done' : ''}" data-action="mock-question-${index}"
-                aria-label="${index + 1}. kérdés, ${done ? 'megválaszolva' : 'megválaszolatlan'}"
-                ${round.index === index ? 'aria-current="step"' : ''}>${index + 1}</button>`;
+                aria-label="${formatNumber(index + 1)}. kérdés, ${done ? 'megválaszolva' : 'megválaszolatlan'}"
+                ${round.index === index ? 'aria-current="step"' : ''}>${formatNumber(index + 1)}</button>`;
         }).join('')}</div>
     </details>
     <div class="actions">${button('mock-submit', 'Teszt beadása')}
@@ -1350,10 +1355,10 @@ const quiz = (): string => {
     const response = card.options ? `<div class="option-list">${options}</div>`
         : answered ? '' : card.kind === 'photo' ? photoForm(askAge) : seasonForm();
     return `<section class="panel quiz">
-        <div class="quiz-meta"><span id="quiz-position">${escape(info.name)} · ${draft.index + 1} / ${draft.ids.length}</span>
+        <div class="quiz-meta"><span id="quiz-position">${escape(info.name)} · ${formatNumber(draft.index + 1)} / ${formatNumber(draft.ids.length)}</span>
             ${timed ? '<output class="quiz-clock" id="quiz-clock" role="timer" aria-label="Hátralévő gyakorlási idő"></output>' : ''}</div>
         <progress value="${answeredCount}" max="${draft.ids.length}" aria-label="${mock ? 'Megválaszolt kérdések' : 'Gyakorlás állása'}"></progress>
-        ${card.options ? `<p class="note">${escape(card.origin)}</p>` : ''}
+        ${card.options ? `<p class="note">${escape(formatOrigin(card.origin))}</p>` : ''}
         <h1 id="quiz-question" tabindex="-1" aria-describedby="quiz-position">${escape(card.prompt)}</h1>
         ${card.kind === 'season' && !answered ? '<p class="note">Add meg az alapidényt. A jogi választ a megoldásnál magad ellenőrizheted.</p>' : ''}
         ${card.photo ? `<img class="quiz-picture" id="quiz-photo" src="photo.php?id=${card.photo}" alt="A feladatban felismerendő állat" width="740" height="390">
@@ -1439,9 +1444,9 @@ const assessPhotoSpecies = (items: Entry[]) => {
     const confusedWithGame = protectedSpecies.filter(item => !item.ok && gameSpecies.has(normalizeSpecies(item.answer)))
         .map(item => item.id);
     const criteria = [
-        { label: 'Nagyvadfotók', value: `${largeCorrect}/${largeTotal}`, target: `Cél ${largeTotal}/${largeTotal}`, met: largeCorrect === largeTotal },
-        { label: 'Apróvadfotók', value: `${smallCorrect}/${photoExamMix.small}`, target: `Cél ${photoExamMix.small}/${photoExamMix.small}`, met: smallCorrect === photoExamMix.small },
-        { label: 'Védett képek összesen', value: `${protectedCorrect}/${photoExamMix.protected + photoExamMix.strict}`, target: 'Legalább 2 helyes', met: protectedCorrect >= 2 },
+        { label: 'Nagyvadfotók', value: formatRatio(largeCorrect, largeTotal), target: `Cél ${formatRatio(largeTotal, largeTotal)}`, met: largeCorrect === largeTotal },
+        { label: 'Apróvadfotók', value: formatRatio(smallCorrect, photoExamMix.small), target: `Cél ${formatRatio(photoExamMix.small, photoExamMix.small)}`, met: smallCorrect === photoExamMix.small },
+        { label: 'Védett képek összesen', value: formatRatio(protectedCorrect, photoExamMix.protected + photoExamMix.strict), target: 'Legalább 2 helyes', met: protectedCorrect >= 2 },
         { label: 'Fokozottan védett faj', value: strictlyProtected.ok ? 'Helyes' : normalizeSpecies(strictlyProtected.answer) ? 'Hibás' : 'Kihagyva',
             target: 'Helyes fajnév kell', met: strictlyProtected.ok },
     ];
@@ -1458,7 +1463,7 @@ const photoSpeciesAssessment = (assessment: ReturnType<typeof assessPhotoSpecies
             <dd class="photo-criterion ${criterion.met ? 'correct' : 'wrong'}"><span aria-hidden="true">${criterion.met ? '✓' : '×'}</span>
                 <span class="visually-hidden">${criterion.met ? 'Teljesült.' : 'Még nem teljesült.'}</span> ${criterion.target}</dd></div>`).join('')}</dl>
         ${confusedWithGame.length ? `<p class="error">Védett képre vadászható faj nevét adtad meg.
-            Érintett képek száma ${confusedWithGame.length}.</p>` : ''}
+            Érintett képek száma ${formatNumber(confusedWithGame.length)}.</p>` : ''}
         <p class="note">Az összetévesztést az országos jogszabályi fajlista magyar nevei alapján ellenőrizzük. Időállapot ${escape(data.seasonVersion)}.</p>
     </section>`;
 };
@@ -1475,7 +1480,7 @@ const photoAgeAssessment = (saved: Result): string => {
     }
     const goal = saved.mode === 'photoTimed' && total === photoExamMix.trophy
         ? ` <span>${correct >= 4 ? 'A korcsoportos gyakorlási cél teljesült.' : 'A korcsoportos gyakorlási cél 4/5.'}</span>` : '';
-    return `<p><strong>Korcsoport: ${correct} / ${total}</strong> · a kamarai képfelirat alapján.${goal}</p>`;
+    return `<p><strong>Korcsoport: ${formatNumber(correct)} / ${formatNumber(total)}</strong> · a kamarai képfelirat alapján.${goal}</p>`;
 };
 
 const latestPhotoSummary = (saved: Progress['latestPhotoTimed']): string => {
@@ -1484,9 +1489,9 @@ const latestPhotoSummary = (saved: Progress['latestPhotoTimed']): string => {
     const age = photoAgeScore(saved.items);
     const speciesStatus = assessment === null ? 'Ebben a körben összesített fajpont áll rendelkezésre.'
         : assessment.met ? 'A fajfelismerési cél teljesült.' : 'A fajfelismerési célhoz még gyakorolj.';
-    return `<p><a href="#eredmeny/${escape(saved.id)}">Legutóbbi próba · ${saved.correct}/${saved.total}</a></p>
+    return `<p><a href="#eredmeny/${escape(saved.id)}">Legutóbbi próba · ${formatRatio(saved.correct, saved.total)}</a></p>
         <p>${speciesStatus}</p>
-        <p>${age.total ? `Korcsoport · ${age.correct}/${age.total}${age.total === photoExamMix.trophy ? ' · cél 4/5' : ''}`
+        <p>${age.total ? `Korcsoport · ${formatRatio(age.correct, age.total)}${age.total === photoExamMix.trophy ? ' · cél 4/5' : ''}`
             : 'Ehhez a körhöz nincs mentett korcsoportpont.'}</p>`;
 };
 
@@ -1521,11 +1526,11 @@ const seasonCheckedSummary = (saved: Result): string => {
     const waiting = saved.items.filter(item => item.seasonRuleOk === undefined && canCheckSeasonRule(item)).length;
     const missing = saved.items.filter(item => item.ok && !canCheckSeasonRule(item)).length;
     const target = data.modes[saved.mode].target;
-    const messages = [`${correct} / ${saved.total} teljes válasz önellenőrzés után.`];
-    if (target) messages.push(`Cél ${target}/${saved.total}.`);
+    const messages = [`${formatNumber(correct)} / ${formatNumber(saved.total)} teljes válasz önellenőrzés után.`];
+    if (target) messages.push(`Cél ${formatRatio(target, saved.total)}.`);
     if (target && correct >= target) messages.push('Elérted a célt.');
-    if (waiting) messages.push(`${waiting} jogi válasz vár átnézésre.`);
-    if (missing) messages.push(`${missing} helyes alapidényhez nincs mentett jogi válasz.`);
+    if (waiting) messages.push(`${formatNumber(waiting)} jogi válasz vár átnézésre.`);
+    if (missing) messages.push(`${formatNumber(missing)} helyes alapidényhez nincs mentett jogi válasz.`);
     return messages.join(' ');
 };
 
@@ -1542,9 +1547,9 @@ const results = (): string => {
     const priority = (item: Entry): number => conflicts.has(item.id) ? 2 : Number(needsReview(item));
     const reviewItems = [...result.items].sort((first, second) => priority(second) - priority(first));
     return `<section class="panel quiz"><p class="eyebrow">Eredmény mentve</p>
-        <h1 id="result-title" tabindex="-1">${escape(info.name)}</h1><div class="result-score">${result.correct} / ${result.total}</div>
-        <p class="badge">+${result.xp} XP${info.kind !== 'season' && info.target
-            ? (result.correct >= info.target ? ' · Elérted a célpontszámot' : ` · Célpontszám ${info.target}`) : ''}</p>
+        <h1 id="result-title" tabindex="-1">${escape(info.name)}</h1><div class="result-score">${formatNumber(result.correct)} / ${formatNumber(result.total)}</div>
+        <p class="badge">+${formatNumber(result.xp)} XP${info.kind !== 'season' && info.target
+            ? (result.correct >= info.target ? ' · Elérted a célpontszámot' : ` · Célpontszám ${formatNumber(info.target)}`) : ''}</p>
         ${info.kind === 'test' ? `<p class="note">${escape(writtenPoolDescription(result.writtenPool))}</p>` : ''}
         ${info.kind === 'season' ? '<p class="note">A pontszám az alapidényeket mutatja. A jogi feltételeket a megoldásoknál ellenőrizheted.</p>' : ''}
         ${info.kind === 'season' ? `<p id="season-checked-score" role="status">${escape(seasonCheckedSummary(result))}</p>
@@ -1560,7 +1565,7 @@ const results = (): string => {
             const card = item.card ?? cards.get(item.id);
             if (!card) return `<details class="panel oral-panel"><summary>${escape(item.id)} · korábbi feladat</summary>
                 <p>Mentett válasz: ${escape(item.answer || 'Kihagyva')}</p><p>${item.ok ? 'Helyes' : 'Hibás'} · az akkori pontozás szerint.</p></details>`;
-            return `<details class="panel oral-panel"><summary><span data-result-status>${resultStatus(item)}</span> · ${escape(card.photo ? `Fajfotó ${card.photo}` : card.prompt)}
+            return `<details class="panel oral-panel"><summary><span data-result-status>${resultStatus(item)}</span> · ${escape(card.photo ? `Fajfotó ${formatNumber(card.photo)}` : card.prompt)}
                 ${conflicts.has(item.id) ? '<span class="error">· Védett faj tévesztése</span>' : ''}</summary>
                 ${card.photo ? `<img class="quiz-picture" src="photo.php?id=${card.photo}" loading="lazy" decoding="async" alt="${escape(card.answer)}" width="740" height="390">` : ''}
                 ${card.options && item.answer && !item.ok
@@ -1605,7 +1610,7 @@ const updateOralProgressView = (): void => {
     const checked = progress.oral.includes(number);
     const count = oralReviewTickets().length;
 
-    updateText(main.querySelector('#oral-mark-count'), String(progress.oral.length));
+    updateText(main.querySelector('#oral-mark-count'), formatNumber(progress.oral.length));
     main.querySelector<HTMLProgressElement>('#oral-mark-progress')!.value = progress.oral.length;
     main.querySelector<HTMLElement>('#oral-mark-state')!.hidden = !checked;
     updateText(main.querySelector('[data-action="oral-mark"]'), oralMarkLabel(checked));

@@ -7,6 +7,7 @@ type Shell = {
 const shell = JSON.parse(document.querySelector('#app-shell')!.textContent!) as Shell;
 export const calendarAssets = shell.calendar;
 export const main = document.querySelector<HTMLElement>('#main')!;
+const formatNumber = new Intl.NumberFormat('hu-HU', { useGrouping: true }).format;
 const menuToggle = document.querySelector<HTMLButtonElement>('#menu-toggle');
 const siteMenu = document.querySelector<HTMLElement>('#site-menu');
 
@@ -80,7 +81,7 @@ if (countdown && shell.examAt) {
         const day = Math.floor(seconds / 86400);
         const time = [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60]
             .map(unit => String(unit).padStart(2, '0')).join(':');
-        const text = seconds ? `${day} nap ${time}` : 'Eljött a vizsganap';
+        const text = seconds ? `${formatNumber(day)} nap ${time}` : 'Eljött a vizsganap';
         if (countdown.textContent !== text) countdown.textContent = text;
     };
     updateCountdown();

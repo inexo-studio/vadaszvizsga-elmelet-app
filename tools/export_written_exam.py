@@ -74,6 +74,10 @@ def export(source):
                 osszesites=Counter(q['allapot'] for q in questions), kerdesek=questions)
 
 
+def format_count(count: int) -> str:
+    return f'{count:,}'.replace(',', '\u00a0')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=ROOT / 'data' / 'omvk-irasbeli-2025.json',
@@ -89,7 +93,7 @@ def main():
         temp_path.replace(args.output)
     finally:
         temp_path.unlink(missing_ok=True)
-    print(f'{args.output} · {len(result["kerdesek"])} kérdés')
+    print(f'{args.output} · {format_count(len(result["kerdesek"]))} kérdés')
 
 
 if __name__ == '__main__':

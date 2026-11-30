@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import tarfile
 
-from export_written_exam import SOURCE, SUPPORTED_EDITION_HASHES
+from export_written_exam import SOURCE, SUPPORTED_EDITION_HASHES, format_count
 from word_source import ANSWER, OPTION, QUESTION, ROOT, read_paragraphs
 
 
@@ -116,11 +116,13 @@ def main():
     parser.add_argument('--require-complete', action='store_true', help='Hibajelzés, amíg kulcsos tétel marad a leltárban.')
     args = parser.parse_args()
     try:
-        scored, inventory, ungraded = check_catalogue(load_catalogue(args.archive), *read_source())
+        questions, keys, key_rows = read_source()
+        scored, inventory, ungraded = check_catalogue(load_catalogue(args.archive), questions, keys, key_rows)
     except (ValueError, OSError, KeyError, TypeError, tarfile.TarError) as error:
         parser.exit(1, f'Az írásbeli ellenőrzés hibát talált. {error}\n')
-    print(f'{args.archive or "Helyi katalógus"} · 1103 sorszám · {scored} pontozható · '
-          f'{inventory} csak leltári · {ungraded} kulcshibás. A tárolt kérdések egyeznek a Worddel.')
+    print(f'{args.archive or "Helyi katalógus"} · {format_count(len(questions))} sorszám · '
+          f'{format_count(scored)} pontozható · {format_count(inventory)} csak leltári · '
+          f'{format_count(ungraded)} kulcshibás. A tárolt kérdések egyeznek a Worddel.')
     if args.require_complete and inventory:
         parser.exit(1, 'A pontozható írásbeli készlet még hiányos.\n')
     return 0

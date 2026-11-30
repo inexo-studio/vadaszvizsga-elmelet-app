@@ -1096,7 +1096,7 @@ return [
         ],
         'platoutazas' => [
             'Utazhatnak-e a résztvevők közúton egy teherautó rakfelületén a hajtások között?',
-            'A hajtások közötti utazás szünet, a fegyver ürített állapotban szállítandó. A személyszállítás szabályát külön kell ellenőrizni. Közúton a főszabály a járműben kialakított ülőhely és az engedély szerinti létszám. A KRESZ 46. § szerinti, többletutasra vonatkozó kivételhez többek között 3500 kg feletti megengedett össztömeg, biztonságosan rögzített ülőhely és nem billenthető rakfelület szükséges. A rakomány nem veszélyeztetheti az utasokat. A megengedett össztömeg sem léphető túl. A nyitott rakfelület önmagában nem utasülés.',
+            'A hajtások közötti utazás szünet, a fegyver ürített állapotban szállítandó. A személyszállítás szabályát külön kell ellenőrizni. Közúton a főszabály a járműben kialakított ülőhely és az engedély szerinti létszám. A KRESZ 46. § szerinti, többletutasra vonatkozó kivételhez többek között 3 500 kg feletti megengedett össztömeg, biztonságosan rögzített ülőhely és nem billenthető rakfelület szükséges. A rakomány nem veszélyeztetheti az utasokat. A megengedett össztömeg sem léphető túl. A nyitott rakfelület önmagában nem utasülés.',
             ['kozlekedes', 'szallitasi', 'fvm'],
         ],
         'varmegye' => [
@@ -1451,7 +1451,7 @@ return [
         ],
         'facanszam' => [
             'Mit mutat a kibocsátási adat? Miben különbözik az állománybecsléstől?',
-            'Az országos adattár a 2025/2026-os vadászati évre 493 534 szabad területen kibocsátott fácánt közöl. Ez az év közben kihelyezett madarak száma. A tavaszi állománybecslés ezzel szemben egy adott időpontban a területen élő madarak létszámára vonatkozik. A két számból külön túlélési és szaporodási adatok nélkül nem számítható ki a vadon kelt csibék száma.',
+            'Az országos adattár a 2025/2026-os vadászati évre 493 534 szabad területen kibocsátott fácánt közöl. Ez az év közben kihelyezett madarak száma. A tavaszi állománybecslés ezzel szemben egy adott időpontban a területen élő madarak létszámára vonatkozik. A két számból külön túlélési és szaporodási adatok nélkül nem számítható ki a vadon kelt csibék száma.',
             ['vaddata26'],
         ],
         'solymaszfajok' => [
@@ -1501,7 +1501,7 @@ return [
         ],
         'varjuallomany' => [
             'Hogyan alakult a vetési és a dolmányos varjú hazai költőállománya?',
-            'A 2025-ös országjelentés a 2019–2024 közötti vetésivarjú-állományt 30 000–51 000 költőpárra becsüli. A 2013–2024 közötti trend növekvő, az 1980-tól számolt trend csökkenő. Télen északkelet felől érkező madarak is növelik a csapatok létszámát. A dolmányos varjú hazai költőállományára ugyanebben a jelentésben 49 000–51 000 pár szerepel. Rövid távú trendje stabil, a hosszú távú változás iránya ismeretlen.',
+            'A 2025-ös országjelentés a 2019–2024 közötti vetésivarjú-állományt 30 000–51 000 költőpárra becsüli. A 2013–2024 közötti trend növekvő, az 1980-tól számolt trend csökkenő. Télen északkelet felől érkező madarak is növelik a csapatok létszámát. A dolmányos varjú hazai költőállományára ugyanebben a jelentésben 49 000–51 000 pár szerepel. Rövid távú trendje stabil, a hosszú távú változás iránya ismeretlen.',
             ['vetesivarjukolto', 'dolmanyosvarjukolto', 'varjutelep'],
         ],
         'varjukoltes' => [
@@ -1771,7 +1771,7 @@ return [
         ],
         'jogosulatlan_es_orvvadaszat' => [
             'Mi a különbség a jogosulatlan vadászat és az orvvadászat jogkövetkezménye között?',
-            'A Vtv. 84. § szerint a jogosulatlan vadászat miatt a vadászati hatóság vadvédelmi bírságot szab ki. A bírság esetenként 50 000 és 5 000 000 forint közötti. Összege a cselekmény súlyától függ. Ismételten is kiszabható. A Btk. 245. § az orvvadászatot külön büntetőjogi tényállásként határozza meg és legfeljebb három év szabadságvesztéssel fenyegeti. A feleletben külön kell megnevezni a hatósági bírságot és a bűncselekményt.',
+            'A Vtv. 84. § szerint a jogosulatlan vadászat miatt a vadászati hatóság vadvédelmi bírságot szab ki. A bírság esetenként 50 000 és 5 000 000 forint közötti. Összege a cselekmény súlyától függ. Ismételten is kiszabható. A Btk. 245. § az orvvadászatot külön büntetőjogi tényállásként határozza meg és legfeljebb három év szabadságvesztéssel fenyegeti. A feleletben külön kell megnevezni a hatósági bírságot és a bűncselekményt.',
             ['vtv_vadvedelmi_birsag', 'btktorveny'],
         ],
         'tilalmimod' => [
@@ -1961,7 +1961,7 @@ return [
         ],
         'zerge_fajismeret' => [
             'Miről ismerhető fel az alpesi zerge? Mi a hazai státusza?',
-            'A hím neve bak, a nőstényé kecske, az utódé gida. Mindkét ivar hátrahajló végű, egész életében növő szarvat, azaz kampót visel. Az Alpokalján is észleltek alkalmi felbukkanást. Magyarországon védett, a természetvédelmi rendeletben az egyed pénzben kifejezett értéke 50 000 forint.',
+            'A hím neve bak, a nőstényé kecske, az utódé gida. Mindkét ivar hátrahajló végű, egész életében növő szarvat, azaz kampót visel. Az Alpokalján is észleltek alkalmi felbukkanást. Magyarországon védett, a természetvédelmi rendeletben az egyed pénzben kifejezett értéke 50 000 forint.',
             ['omvk', 'zerge_svajc', 'kom'],
         ],
         'javor_elofordulas' => [
@@ -2596,7 +2596,7 @@ return [
         ],
         'tokesallomany' => [
             'Mekkora a hazai tőkésréce-állomány? Mit mér a téli számlálás?',
-            'A 2025-ös országjelentés a 2019–2024 közötti hazai költőállományt 27 000–54 000 párra becsüli. A 2013–2024 közötti trendet stabilnak, az 1980–2024 közötti hosszú távú trendet csökkenőnek értékeli. A becslés alapja főként szakértői értékelés. Az MME 2025-ös télközepi számlálása a felmért vizeken 51 622 egyedet rögzített. Ez a télen számolt madarak adata. A költőállomány mértékegysége a fészkelő pár.',
+            'A 2025-ös országjelentés a 2019–2024 közötti hazai költőállományt 27 000–54 000 párra becsüli. A 2013–2024 közötti trendet stabilnak, az 1980–2024 közötti hosszú távú trendet csökkenőnek értékeli. A becslés alapja főként szakértői értékelés. Az MME 2025-ös télközepi számlálása a felmért vizeken 51 622 egyedet rögzített. Ez a télen számolt madarak adata. A költőállomány mértékegysége a fészkelő pár.',
             ['tokeskolto', 'tokesmonitor'],
         ],
         'rece' => [
@@ -2671,7 +2671,7 @@ return [
         ],
         'baratrece_kolto' => [
             'Milyen gyakori hazai fészkelő a barátréce?',
-            'A barátréce rendszeres hazai költő. A 2025-ös országjelentés 2019–2024-re 500–1 000 költőpárt becsült. A faj fészkelésre alkalmas élőhelyei közé tartoznak az állóvizek szegélyei. A költőállomány a hazai fészkelő párokat jelenti, a telelő állományról külön jelentés készül.',
+            'A barátréce rendszeres hazai költő. A 2025-ös országjelentés 2019–2024-re 500–1 000 költőpárt becsült. A faj fészkelésre alkalmas élőhelyei közé tartoznak az állóvizek szegélyei. A költőállomány a hazai fészkelő párokat jelenti, a telelő állományról külön jelentés készül.',
             ['baratrece_kolto', 'baratrece_faj', 'madarorszagjelentes'],
         ],
         'kercerece' => [
@@ -3086,7 +3086,7 @@ return [
         ],
         'dankasiraly_telep' => [
             'Milyen elrendezésben költ a dankasirály?',
-            'A dankasirály telepesen költ, például mocsarakban vagy tavak szigetein. Egy-egy telep akár több ezer egyedből is állhat. A 2025-ös országjelentés a 2019–2024 közötti időszakban országosan 2928–4519 költőpárt becsül és csökkenő állományt jelez. Az országos becslés több telep adatait összesíti.',
+            'A dankasirály telepesen költ, például mocsarakban vagy tavak szigetein. Egy-egy telep akár több ezer egyedből is állhat. A 2025-ös országjelentés a 2019–2024 közötti időszakban országosan 2 928–4 519 költőpárt becsül és csökkenő állományt jelez. Az országos becslés több telep adatait összesíti.',
             ['dankasiraly_faj', 'dankasiraly_kolto', 'omvk'],
         ],
         'vadgerle_teles' => [
@@ -3141,7 +3141,7 @@ return [
         ],
         'vetesivarjukulcs' => [
             'Mi a vetési varjú hazai természetvédelmi státusza?',
-            'Az állami fajnyilvántartás a vetési varjút védettként tartja nyilván. A vizsganapra lekért 13/2001. KöM rendelet 4. § (3) bekezdése egyedenként 50 000 Ft természetvédelmi értéket ír elő.',
+            'Az állami fajnyilvántartás a vetési varjút védettként tartja nyilván. A vizsganapra lekért 13/2001. KöM rendelet 4. § (3) bekezdése egyedenként 50 000 Ft természetvédelmi értéket ír elő.',
             ['vetesivarjuvedelem', 'kom_varju'],
         ],
         'szarkaszajko' => [
@@ -3226,7 +3226,7 @@ return [
         ],
         'kis_karokatona_allomany' => [
             'Mit mutat a kis kárókatona hazai állományának 2025-ös jelentése?',
-            'A madárvédelmi országjelentés a 2019–2024 közötti költőállományt 1 266–2 378 párra becsüli. A költőállomány 2013–2024 között növekvő tendenciát mutatott. A faj fokozottan védett. A fészkelő párok becsült száma és a téli számlálás egyedszáma két külön adat.',
+            'A madárvédelmi országjelentés a 2019–2024 közötti költőállományt 1 266–2 378 párra becsüli. A költőállomány 2013–2024 között növekvő tendenciát mutatott. A faj fokozottan védett. A fészkelő párok becsült száma és a téli számlálás egyedszáma két külön adat.',
             ['kis_karokatona_kolto', 'kis_karokatona_faj', 'kom'],
         ],
         'vizivad_napi_korlatok' => [
@@ -3301,7 +3301,7 @@ return [
         ],
         'elovad_statisztika' => [
             'Hogyan különbözteti meg a statisztika az élővad befogását és értékesítését?',
-            'A 2025/26-os országos adattár befogási oszlopában a mezei nyúlnál 30 057, a vaddisznónál összesen 3 720 egyed szerepel. Ezek befogott egyedek. Az élővad kiviteléhez külön rendeltetési vagy külkereskedelmi adat kellene, az export mennyisége ebből az oszlopból nem olvasható ki.',
+            'A 2025/26-os országos adattár befogási oszlopában a mezei nyúlnál 30 057, a vaddisznónál összesen 3 720 egyed szerepel. Ezek befogott egyedek. Az élővad kiviteléhez külön rendeltetési vagy külkereskedelmi adat kellene, az export mennyisége ebből az oszlopból nem olvasható ki.',
             ['omvk', 'vaddata26'],
         ],
         'aprovadelohely' => [
@@ -3326,7 +3326,7 @@ return [
         ],
         'ragadozok_es_elohely' => [
             'Mitől függ, hogy nő-e egy apróvadállomány?',
-            'A terepi vizsgálatokban a fészekveszteség fajonként és területenként eltér. A 1012. az élőhelyi és a ragadozókkal kapcsolatos szempontok együttes kezelését emeli ki. Az élőhelyfejlesztés javíthatja a takarást és a táplálékkínálatot. A ragadozók szerepe helyben, a fészkelési siker és az állomány alakulása alapján értékelhető.',
+            'A terepi vizsgálatokban a fészekveszteség fajonként és területenként eltér. Az 1 012. kérdés az élőhelyi és a ragadozókkal kapcsolatos szempontok együttes kezelését emeli ki. Az élőhelyfejlesztés javíthatja a takarást és a táplálékkínálatot. A ragadozók szerepe helyben, a fészkelési siker és az állomány alakulása alapján értékelhető.',
             ['omvk', 'ragadozok_feszekhatasa', 'szegelyelohely', 'cbd_fenntarthato'],
         ],
         'szegelyhatas' => [
@@ -3396,7 +3396,7 @@ return [
         ],
         'vadkar_onfenntartasi_ertek' => [
             'Mit jelent a vadkárnál a tízszázalékos önfenntartási érték? Mikor van kivétel?',
-            'A természetes önfenntartási érték főszabály szerint az okozott kár tíz százaléka. Egy egyszerű vizsgapéldában 100 000 forint igazolt kárból 90 000 forint minősül vadkárnak ennél a számításnál. A 75. § (3) bekezdése kivételt állapít meg, ha a jogosult a gímszarvasra vagy a dámszarvasra előírt éves tervszámot nem teljesíti és az adott fajnál az előző három vadászati év terítékátlaga legalább tíz egyed. E két feltétel mellett a következő vadászati évben a vadkár teljes egészében a jogosultat terheli.',
+            'A természetes önfenntartási érték főszabály szerint az okozott kár tíz százaléka. Egy egyszerű vizsgapéldában 100 000 forint igazolt kárból 90 000 forint minősül vadkárnak ennél a számításnál. A 75. § (3) bekezdése kivételt állapít meg, ha a jogosult a gímszarvasra vagy a dámszarvasra előírt éves tervszámot nem teljesíti és az adott fajnál az előző három vadászati év terítékátlaga legalább tíz egyed. E két feltétel mellett a következő vadászati évben a vadkár teljes egészében a jogosultat terheli.',
             ['vtv_karfajtak'],
         ],
         'vadkarmegelozes' => [
@@ -3421,7 +3421,7 @@ return [
         ],
         'disznoallomany' => [
             'Mekkora a becsült hazai vaddisznóállomány? Hogyan változott egy év alatt?',
-            'Az Országos Vadgazdálkodási Adattár országos becslése 2025-ben 43 193, 2026-ban 44 614 vaddisznó volt. Ez mintegy 3,3 százalékos emelkedés az országos összesítésben. Pest vármegyében ugyanezek a becslések 3 626 és 2 892 egyedet adtak. Az eltérő irányú változás mutatja, hogy a helyi állomány alakulását a saját állománybecslés, szaporulat és veszteségek alapján kell értékelni.',
+            'Az Országos Vadgazdálkodási Adattár országos becslése 2025-ben 43 193, 2026-ban 44 614 vaddisznó volt. Ez mintegy 3,3 százalékos emelkedés az országos összesítésben. Pest vármegyében ugyanezek a becslések 3 626 és 2 892 egyedet adtak. Az eltérő irányú változás mutatja, hogy a helyi állomány alakulását a saját állománybecslés, szaporulat és veszteségek alapján kell értékelni.',
             ['ovabecsles2026', 'ovabecsles2025'],
         ],
         'allomany' => [

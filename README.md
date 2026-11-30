@@ -43,9 +43,9 @@ A saját példányhoz a forráskód mappájában dolgozz. Az importhoz Python 3 
    composer start
    ```
 
-Az alkalmazás az Anyaglistán mutatja, hány kérdés pontozható az 1103 Word-kérdésből. A rövid írásbeli teszt és az 50 perces részpróba a saját kérdéseket is tartalmazó közös készletből sorsol. A már szereplő kamarai kérdésre mutató hivatkozás egyszer számít. A forrásmappa mind a 198 elérhető fotója importálható.
+Az alkalmazás az Anyaglistán mutatja, hány kérdés pontozható az 1 103 Word-kérdésből. A rövid írásbeli teszt és az 50 perces részpróba a saját kérdéseket is tartalmazó közös készletből sorsol. A már szereplő kamarai kérdésre mutató hivatkozás egyszer számít. A forrásmappa mind a 198 elérhető fotója importálható.
 
-*Megjegyzés a kamarai forrásokhoz. A letölthető Word megoldókulcsából hiányzik a 776. és az 1097–1099. sorszám. A 779. kétszer szerepel ugyanazzal a betűvel, az 1197–1199. kulcssorhoz pedig nincs ilyen sorszámú kérdés. A 2026-os nyomtatott példányban ehhez a négy kérdéshez sem találtam kulcsot. Az import elfogadja az eredeti kiadást és a négy kulcssor sorszámában javított helyi példányt. A kamarai fotómappa és a nyomtatott példány egyaránt átugorja a 159. és a 162. képsorszámot.*
+*Megjegyzés a kamarai forrásokhoz. A letölthető Word megoldókulcsából hiányzik a 776. és az 1 097–1 099. sorszám. A 779. kétszer szerepel ugyanazzal a betűvel, az 1 197–1 199. kulcssorhoz pedig nincs ilyen sorszámú kérdés. A 2026-os nyomtatott példányban ehhez a négy kérdéshez sem találtam kulcsot. Az import elfogadja az eredeti kiadást és a négy kulcssor sorszámában javított helyi példányt. A kamarai fotómappa és a nyomtatott példány egyaránt átugorja a 159. és a 162. képsorszámot.*
 
 ## Közzététel és licenc
 
