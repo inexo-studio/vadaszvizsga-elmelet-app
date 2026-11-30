@@ -34,6 +34,11 @@ A cél a magyar elméleti vadászvizsgára felkészítő tanulóalkalmazás. A v
 - A megoldás mérete igazodjon a feladathoz. Új függőség vagy absztrakció bevezetését konkrét igény, teljesítményjavítást reprodukálható mérés indokoljon.
 - A hibajavítást ellenőrizd a tanuló által használt útvonalon. A pontozási és mentési próbák elkülönített adatbázist használjanak.
 
+## SQLite-sémamódosítások
+
+- Még a kód vagy az SQL módosítása előtt külön jelezd a felhasználónak, ha egy SQLite-tábla, oszlop, index, megszorítás vagy a mentett rekordok formátuma változni fog. Nevezd meg az érintett adatbázisokat és írd le, mi változik a jelenlegi állapothoz képest.
+- Írd le részletesen, hogyan érinti a változás a meglévő haladást és előzményeket, működik-e az új kiadás a régi adatokkal és vissza lehet-e állni az előző kiadásra. Térj ki az esetleges adatvesztésre, zárolásra és szolgáltatáskiesésre. Írd le a mentés, a migráció, az ellenőrzés és a visszaállítás lépéseit. A migrációt és a visszaállítást meglévő szerkezetű, elkülönített adatbázismásolaton próbáld ki.
+
 ## Git-commitok
 
 - Kövesd a Conventional Commits 1.0.0 formátumát. A címsor legyen rövid és cselekvést kifejező, például `fix(ui): simplify written exam labels` vagy `docs: document commit conventions`. Szükség esetén üres sor után írd le a módosítás okát. [Specifikáció](https://www.conventionalcommits.org/en/v1.0.0/)
