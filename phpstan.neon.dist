@@ -1,0 +1,60 @@
+parameters:
+    level: max
+    phpVersion: 80400
+    paths:
+        - src
+        - public
+        - data
+        - tools
+    typeAliases:
+        Question: 'array{id: string, prompt: string, options: non-empty-list<string>, correct: int, origin: string, lesson: string}'
+        Photo: 'array{id: positive-int, species: string, category: string, lesson: string, largeGroup: ?string, file: string, description?: string, credit?: string}'
+        Catalogue: 'array{sample?: bool, questions: list<Question>, other?: list<Question>, photos: list<Photo>, audit: array{bankQuestions: int, matchedKeys: int, numberedPhotos: int, missingPhotos: list<int>, skippedPhotoNumbers: list<int>, missingKeys: list<int>, duplicateKeys: list<int>, extraKeys: list<int>, conflictingKeys: list<int>, questionStates: array<int, string>, ...}, ungradedQuestions: list<array{id: string, ...}>}'
+        SourceLink: 'array{label: string, url: string}'
+        StudyStage: 'array{title: string, tasks: list<string>}'
+        StudySchedule: 'array{examAt: ?string, studyStartsOn: string, studyEndOn: string, milestones: list<array{title: string, tasks: list<string>, until: string, dates: string}>}'
+        OralStudy: 'array{answers: array<string, array{string, string, list<string>}>, sources: array<string, SourceLink>, titles: array<int, list<string>>, tickets: array<int, array<int, list<string>>>, partial: array<int, array<int, string>>}'
+        StudyContent: '''
+            array{
+                milestones: list<StudyStage>, seasonRows: list<array{string, string}>,
+                seasonNotes: array<string, array{label: string, url: string, note: string}>,
+                photoNotes: array<string, string>, photoAliases: array<string, list<string>>, oralStudy: OralStudy,
+                lessons: array<string, array{title: string, points: list<string>, recall: string, links: list<SourceLink>}>,
+                writtenNotes: array<string, string>, ungradedNotes: array<string, string>, sourceInferredAnswers: array<string, string>,
+                ...
+            }
+            '''
+        Study: '''
+            array{
+                examAt: ?string, studyStartsOn: string, studyEndOn: string,
+                milestones: StudySchedule['milestones'],
+                seasonRows: list<array{string, string}>, seasonNotes: array<string, array{label: string, url: string, note: string}>,
+                photoNotes: array<string, string>, photoAliases: array<string, list<string>>, oralStudy: OralStudy,
+                lessons: array<string, array{title: string, points: list<string>, recall: string, links: list<SourceLink>}>,
+                writtenNotes: array<string, string>, ungradedNotes: array<string, string>,
+                sourceInferredAnswers: array<string, string>,
+                ...
+            }
+            '''
+        Card: '''
+            array{
+                id: string, kind: 'test'|'other'|'photo'|'season', prompt: string, answer: string, lesson: string, origin: string,
+                options?: list<string>, photo?: int, category?: string, largeGroup?: ?string, photoDetail?: ?string,
+                ageGroup?: ?string, note?: ?string, seasonSource?: ?SourceLink
+            }
+            '''
+        Mode: 'array{name: string, kind: ?string, size: int, seconds?: int, target?: int, each?: int}'
+        WrittenPool: 'array{size: int, matchedKeys: int, ownQuestions?: int, topic?: string}'
+        AttemptItem: 'array{id: string, answer: string, ok: bool, card?: Card, ageAnswer?: string, ageOk?: bool, seasonRuleAnswer?: string, seasonRuleOk?: bool}'
+        AttemptDetails: 'array{items: list<AttemptItem>, writtenPool?: WrittenPool}'
+        Attempt: 'array{id: string, mode: string, correct: int, total: int, xp: int, items: list<AttemptItem>, writtenPool?: WrittenPool}'
+        HistoryAttempt: 'array{id: string, mode: string, completed_at: string, correct: int, total: int, xp: int, writtenPool?: WrittenPool}'
+        Progress: '''
+            array{
+                xp: int, streak: int, today: int, activityDay: string, streakThrough: ?string, total: int,
+                seen: list<string>, seenAge: list<string>, bestMock: int, bestSeason: int, bestPhoto: int,
+                latestPhotoTimed: ?array{id: string, correct: int, total: int, items: list<AttemptItem>}, bestSeasonChecked: ?int,
+                confirmedSeasonRules: list<string>, review: list<string>, reviewAge: list<string>, history: list<HistoryAttempt>,
+                oral: list<int>, oralChecks: array<int, list<?bool>>
+            }
+            '''

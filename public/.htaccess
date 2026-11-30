@@ -1,0 +1,39 @@
+Options -Indexes
+DirectoryIndex index.php
+ErrorDocument 404 /index.php
+
+<IfModule mod_headers.c>
+    Header onsuccess unset X-Robots-Tag
+    Header always set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai"
+
+    <FilesMatch "\.(?:css|js|svg|webp|jpg|woff2)$">
+        Header set Cache-Control "public, max-age=3600"
+        Header set Cache-Control "public, max-age=31536000, immutable" "expr=%{QUERY_STRING} =~ /(?:^|&)v=[a-f0-9]{16}(?:&|$)/"
+    </FilesMatch>
+    <Files "shell.js">
+        Header set Cache-Control "no-cache"
+    </Files>
+</IfModule>
+
+<IfModule mod_filter.c>
+    <IfModule mod_deflate.c>
+        AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript application/json image/svg+xml
+    </IfModule>
+</IfModule>
+
+<FilesMatch "(?i)(^\.|^(?:php|user)\.ini$|^(?:composer|package|package-lock)\.(?:json|lock)$|\.sqlite(?:-wal|-shm)?$)">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule "^(?:node_modules|vendor|src|data|storage|research|tools|build|docs)(?:/|$)" "-" [F,END,NC]
+</IfModule>
+
+<IfModule mod_setenvif.c>
+    SetEnvIfNoCase User-Agent "(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-SearchBot|Claude-User|anthropic-ai|Google-Extended|CCBot|PerplexityBot|Perplexity-User|Applebot-Extended|Amazonbot|Bytespider|meta-externalagent|meta-externalfetch|GrokBot|MistralAI-User)" vadaszvizsga_ai_bot
+    <RequireAll>
+        Require all granted
+        Require not env vadaszvizsga_ai_bot
+    </RequireAll>
+</IfModule>

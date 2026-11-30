@@ -1,0 +1,19 @@
+{
+  "name": "vadaszvizsga-elmelet-app",
+  "private": true,
+  "scripts": {
+    "deps:prepare": "npm ls --all --offline --include=dev > /dev/null 2>&1 || npm ci --include=dev --prefer-offline --no-audit --no-fund",
+    "build": "tsc && node tools/copy-calendar.mjs",
+    "check": "tsc --noEmit",
+    "audit:lighthouse": "lighthouse --no-enable-error-reporting --chrome-flags=--headless"
+  },
+  "devDependencies": {
+    "lighthouse": "13.6.0",
+    "typescript": "6.0.3"
+  },
+  "dependencies": {
+    "@fontsource-variable/source-sans-3": "5.3.1",
+    "@fontsource-variable/source-serif-4": "5.3.1",
+    "flatpickr": "4.6.13"
+  }
+}

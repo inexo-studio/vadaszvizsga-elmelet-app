@@ -1,0 +1,45 @@
+{
+    "name": "vadaszvizsga/elmelet-app",
+    "description": "Helyi felkészítő a magyar elméleti vadászvizsgához",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.4",
+        "ext-pdo_sqlite": "*"
+    },
+    "scripts": {
+        "analyse": "phpstan analyse --no-progress",
+        "build": "bash tools/build-release.sh",
+        "build:local": "bash tools/build-release.sh --with-local-materials",
+        "build:production": "bash tools/build-release.sh --production",
+        "deploy": "bash tools/deploy.sh",
+        "deploy:check": "bash tools/check-deploy.sh",
+        "assets:prepare": [
+            "npm run deps:prepare",
+            "npm run build"
+        ],
+        "start": [
+            "Composer\\Config::disableProcessTimeout",
+            "@assets:prepare",
+            "@php tools/start.php"
+        ],
+        "start:lan": [
+            "Composer\\Config::disableProcessTimeout",
+            "@assets:prepare",
+            "@php tools/start.php --lan"
+        ]
+    },
+    "scripts-descriptions": {
+        "analyse": "Ellenőrzi a PHP-kódot a PHPStan legszigorúbb szintjén.",
+        "start": "Előkészíti a böngészős fájlokat és elindítja a PHP alkalmazást.",
+        "start:lan": "Elindítja a PHP alkalmazást a helyi hálózaton elérhető telefonos próbához.",
+        "build": "Elkészíti a nyilvános mintacsomagot.",
+        "build:local": "Elkészíti a helyi tananyaggal együtt használt csomagot.",
+        "build:production": "Elkészíti az éles, saját tartományra beállított csomagot.",
+        "deploy": "Újraépíti és SSH-n feltölti az alkalmazást a .env szerinti tárhelyre.",
+        "deploy:check": "Ellenőrzi a telepített HTTPS-oldalt, a robotfejléceket és a dokumentumgyökeret."
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.3"
+    }
+}
