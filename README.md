@@ -65,7 +65,7 @@ A `composer deploy` összeállítja az éles csomagot. Ezután SSH-n feltölti a
 
 Tananyagváltozás után a telepítés előtt futtasd a `composer catalog` parancsot. A telepítő az elkészült helyi katalógust csomagolja.
 
-Frissítés előtt a telepítő mentést készít a `storage/progress.sqlite` és a `storage/visitors/` alatt található SQLite-adatbázisokról. A dátumozott mentések a szerveren, a célmappa melletti `<célmappa>.progress-backups/` könyvtárba kerülnek. Ehhez az SSH-n elérhető PHP CLI-ben kell a `pdo_sqlite` bővítmény és legalább SQLite 3.27.0. A telepítő ellenőrzi ezeket és hibás mentésnél a kiadás cseréje előtt leáll. Az új kiadás a meglévő `storage/` mappával fut tovább, így a mentés után érkező válaszok és a böngészőhöz tartozó előzmények is megmaradnak.
+Frissítés előtt a telepítő mentést készít a `storage/progress.sqlite` és a `storage/visitors/` alatt található SQLite-adatbázisokról. A dátumozott mentések a szerveren, a célmappa melletti `<célmappa>.progress-backups/` könyvtárba kerülnek. Az SSH-n elérhető PHP CLI-ben kell a `pdo_sqlite` bővítmény. A mentés a PHP `sqlite3` bővítményének online mentését használja. Ha ez nem elérhető, SQLite 3.27.0-tól a `pdo_sqlite` is elég a mentéshez. A telepítő hibás mentésnél a kiadás cseréje előtt leáll. Az új kiadás a meglévő `storage/` mappával fut tovább, így a mentés után érkező válaszok és a böngészőhöz tartozó előzmények is megmaradnak.
 
 A jelenlegi adatbázis-kezelés létrehozza a hiányzó táblákat és visszaolvassa a korábbi tesztmentéseket. Ha egy későbbi kiadás átnevez vagy eltávolít egy használt táblát vagy oszlopot, illetve megváltoztatja a mentett válaszok szerkezetét, az adott kiadáshoz adatbázis-migráció vagy visszafelé kompatibilis olvasó szükséges.
 

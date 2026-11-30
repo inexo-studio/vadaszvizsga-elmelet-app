@@ -135,10 +135,13 @@ if ($files === []) {
 if (!extension_loaded('pdo_sqlite')) {
     throw new RuntimeException('A parancssori PHP-ból hiányzik a pdo_sqlite bővítmény.');
 }
-$probe = new PDO('sqlite::memory:');
-$version = (string) $probe->query('SELECT sqlite_version()')->fetchColumn();
-if (version_compare($version, '3.27.0', '<')) {
-    throw new RuntimeException('A haladásmentéshez SQLite 3.27.0 vagy újabb szükséges.');
+$nativeBackup = method_exists('SQLite3', 'backup');
+if (!$nativeBackup) {
+    $probe = new PDO('sqlite::memory:');
+    $version = (string) $probe->query('SELECT sqlite_version()')->fetchColumn();
+    if (version_compare($version, '3.27.0', '<')) {
+        throw new RuntimeException('A haladásmentéshez a PHP sqlite3 bővítménye vagy SQLite 3.27.0 szükséges.');
+    }
 }
 $options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY];
 foreach ($files as $file) {
@@ -150,9 +153,20 @@ foreach ($files as $file) {
     if (!is_dir($directory) && !mkdir($directory, 0700, true)) {
         throw new RuntimeException('A haladásmentés mappája nem hozható létre.');
     }
-    $source = new PDO('sqlite:' . $file, options: $options);
-    $source->exec('PRAGMA busy_timeout = 5000');
-    $source->prepare('VACUUM INTO ?')->execute([$destination]);
+    if ($nativeBackup) {
+        $source = new SQLite3($file, SQLITE3_OPEN_READONLY);
+        $source->busyTimeout(5000);
+        $snapshot = new SQLite3($destination, SQLITE3_OPEN_READWRITE | SQLITE3_OPEN_CREATE);
+        if (!$source->backup($snapshot)) {
+            throw new RuntimeException('Az SQLite online mentése sikertelen.');
+        }
+        $snapshot->close();
+        $source->close();
+    } else {
+        $source = new PDO('sqlite:' . $file, options: $options);
+        $source->exec('PRAGMA busy_timeout = 5000');
+        $source->prepare('VACUUM INTO ?')->execute([$destination]);
+    }
     $copy = new PDO('sqlite:' . $destination, options: $options);
     if ($copy->query('PRAGMA quick_check')->fetchColumn() !== 'ok') {
         throw new RuntimeException('A haladásmentés SQLite-ellenőrzése sikertelen.');
