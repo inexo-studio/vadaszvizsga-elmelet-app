@@ -55,16 +55,122 @@ target="$parent/$(basename -- "$1")"
 lock="$target.deploy-lock"
 mkdir -- "$lock" || fail 'Már folyamatban van egy telepítés.'
 stage=''
+activated=0
+
+stash_current() {
+    local name=$1
+    if [[ -e "$target/$name" || -L "$target/$name" ]]; then
+        mv -- "$target/$name" "$stage/previous/$name"
+    fi
+}
+
+install_entry() {
+    local entry=$1 name
+    name=${entry##*/}
+    stash_current "$name"
+    : > "$stage/installed/$name"
+    mv -- "$entry" "$target/$name"
+}
+
+restore_release() {
+    local entry name
+    for entry in "$stage/installed/public" "$stage/installed/"*; do
+        [[ -f "$entry" ]] || continue
+        name=${entry##*/}
+        if [[ -e "$target/$name" || -L "$target/$name" ]]; then
+            mv -- "$target/$name" "$stage/next/$name" || return 1
+        fi
+    done
+    for entry in "$stage/previous/"*; do
+        [[ ${entry##*/} != public ]] || continue
+        mv -- "$entry" "$target/" || return 1
+    done
+    if [[ -e "$stage/previous/public" || -L "$stage/previous/public" ]]; then
+        mv -- "$stage/previous/public" "$target/"
+    fi
+}
+
 cleanup() {
     if [[ -n "$stage" ]]; then
-        if [[ -d "$stage/previous" && ! -e "$target" ]]; then
-            mv -- "$stage/previous" "$target" || return
+        if [[ $activated == 0 && -d "$stage/installed" ]] && ! restore_release; then
+            printf 'A kiadás visszaállítása megszakadt. A visszaállítható fájlok itt maradtak: %s\n' "$stage" >&2
+            return 1
         fi
         rm -rf -- "$stage"
     fi
     rmdir -- "$lock"
 }
 trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+backup_progress() {
+    local storage=$1 backup backup_root snapshot php_cli=php
+    [[ -e "$storage/progress.sqlite" || -L "$storage/progress.sqlite" || -e "$storage/visitors" || -L "$storage/visitors" ]] || return 0
+    backup=$(mktemp -d "$stage/progress.XXXXXXXX")
+    if [[ -x /opt/cpanel/ea-php84/root/usr/bin/php ]]; then
+        php_cli=/opt/cpanel/ea-php84/root/usr/bin/php
+    fi
+    (umask 077; "$php_cli" -- "$storage" "$backup" <<'PHP'
+<?php
+declare(strict_types=1);
+
+[$script, $storage, $backup] = $argv;
+$visitors = $storage . '/visitors';
+if (is_link($visitors) || (file_exists($visitors) && (!is_dir($visitors) || !is_readable($visitors)))) {
+    throw new RuntimeException('A böngészők haladásmappája nem olvasható.');
+}
+$files = glob($visitors . '/*.sqlite', GLOB_NOSORT);
+if ($files === false) {
+    throw new RuntimeException('A haladásadatbázisok nem listázhatók.');
+}
+$local = $storage . '/progress.sqlite';
+if (file_exists($local) || is_link($local)) {
+    $files[] = $local;
+}
+if ($files === []) {
+    exit(0);
+}
+if (!extension_loaded('pdo_sqlite')) {
+    throw new RuntimeException('A parancssori PHP-ból hiányzik a pdo_sqlite bővítmény.');
+}
+$probe = new PDO('sqlite::memory:');
+$version = (string) $probe->query('SELECT sqlite_version()')->fetchColumn();
+if (version_compare($version, '3.27.0', '<')) {
+    throw new RuntimeException('A haladásmentéshez SQLite 3.27.0 vagy újabb szükséges.');
+}
+$options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY];
+foreach ($files as $file) {
+    if (is_link($file) || !is_file($file) || !is_readable($file)) {
+        throw new RuntimeException('Érvénytelen haladásadatbázis.');
+    }
+    $destination = $backup . substr($file, strlen($storage));
+    $directory = dirname($destination);
+    if (!is_dir($directory) && !mkdir($directory, 0700, true)) {
+        throw new RuntimeException('A haladásmentés mappája nem hozható létre.');
+    }
+    $source = new PDO('sqlite:' . $file, options: $options);
+    $source->exec('PRAGMA busy_timeout = 5000');
+    $source->prepare('VACUUM INTO ?')->execute([$destination]);
+    $copy = new PDO('sqlite:' . $destination, options: $options);
+    if ($copy->query('PRAGMA quick_check')->fetchColumn() !== 'ok') {
+        throw new RuntimeException('A haladásmentés SQLite-ellenőrzése sikertelen.');
+    }
+}
+PHP
+    ) || fail 'A haladásmentés sikertelen. Az alkalmazás frissítése leállt.'
+    [[ -n $(find "$backup" -type f -name '*.sqlite' -print -quit) ]] || return 0
+
+    backup_root="$target.progress-backups"
+    [[ ! -L "$backup_root" ]] || fail 'A haladásmentések mappája nem lehet szimbolikus link.'
+    mkdir -p -m 0700 -- "$backup_root"
+    chmod 0700 "$backup_root"
+    snapshot="$backup_root/$(date -u +%Y%m%dT%H%M%SZ)-${backup##*.}"
+    [[ ! -e "$snapshot" && ! -L "$snapshot" ]] || fail 'Már létezik haladásmentés ezen a néven.'
+    mv -- "$backup" "$snapshot"
+    printf 'Haladásmentés: %s\n' "$snapshot"
+}
 
 fresh=0
 old_config="$target/public/.htaccess"
@@ -80,7 +186,7 @@ mkdir "$stage/next"
 LC_ALL=C tar -xzf "$stage/package.tar.gz" -C "$stage/next"
 [[ -f "$stage/next/.vadaszvizsga-release" && -f "$stage/next/.env.production" && -f "$stage/next/public/index.php" \
    && -f "$stage/next/public/.htaccess" && -s "$stage/next/data/catalog.json" && -d "$stage/next/research/downloads" \
-   && -d "$stage/next/storage" ]] ||
+   && -d "$stage/next/storage" && ! -L "$stage/next/storage" ]] ||
     fail 'A feltöltött csomag hiányos.'
 chmod 0750 "$stage/next/storage"
 [[ -w "$stage/next/storage" ]] || fail 'A storage mappa nem írható a telepítőfióknak.'
@@ -105,8 +211,29 @@ for ini in php.ini user.ini .user.ini; do
     fi
 done
 
-[[ ! -e "$target" ]] || mv -- "$target" "$stage/previous"
-mv -- "$stage/next" "$target"
+if [[ -e "$target" ]]; then
+    storage="$target/storage"
+    if [[ -e "$storage" || -L "$storage" ]]; then
+        [[ -d "$storage" && ! -L "$storage" ]] || fail 'Érvénytelen meglévő storage mappa.'
+        chmod 0750 "$storage"
+        [[ -w "$storage" ]] || fail 'A meglévő storage mappa nem írható a telepítőfióknak.'
+        backup_progress "$storage"
+    fi
+
+    mkdir "$stage/previous" "$stage/installed"
+    shopt -s dotglob nullglob
+    stash_current public
+    for entry in "$stage/next/"*; do
+        name=${entry##*/}
+        [[ $name != public ]] || continue
+        [[ $name != storage || ! -d "$storage" ]] || continue
+        install_entry "$entry"
+    done
+    install_entry "$stage/next/public"
+else
+    mv -- "$stage/next" "$target"
+fi
+activated=1
 printf 'Telepítve. Dokumentumgyökér: %s/public\n' "$target"
 REMOTE
 )
