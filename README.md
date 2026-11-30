@@ -10,7 +10,7 @@ A fejlesztői indításhoz Composer és Node.js/npm is szükséges.
 
 1. Másold a `.env.example` fájlt `.env` néven. Az `APP_URL` alapból `http://127.0.0.1:8080`. Az `EXAM_AT` és az `EXAM_LOCATION` megadása bekapcsolja a visszaszámlálót, illetve a helyszínjelzést. Az `APP_TIMEZONE` a vizsga és a haladás időzónája. Alapértéke `Europe/Budapest`.
 2. Futtasd a `composer start` parancsot. A böngészőben nyisd meg az `APP_URL` címét.
-3. A **Gyakorlás** oldalon indíts kört. A szóbeli **Mintaválasz** megnyitása után jelöld a saját feleletedet, a mentett eredményt keresd a **Haladás** oldalon.
+3. A **Gyakorlás** oldalon indíts kört. Az **Útiterv** a vizsgáig hátralévő napokból és a lefedettségedből számol napi célt. A szóbeli **Mintaválasz** megnyitása után jelöld a saját feleletedet. A mentett eredményt a **Haladás** oldalon találod.
 
 A haladás SQLite-ba kerül, böngészőnként elkülönített munkamenetben. A szóbeli felvétel visszajátszása a böngészőben történik.
 

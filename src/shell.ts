@@ -74,6 +74,7 @@ siteMenu?.addEventListener('click', event => {
 });
 
 const countdown = document.querySelector<HTMLElement>('#countdown');
+const homeStudyDays = document.querySelector<HTMLElement>('#home-study-days');
 if (countdown && shell.examAt) {
     const endsAt = Date.parse(shell.examAt);
     const updateCountdown = (): void => {
@@ -83,6 +84,8 @@ if (countdown && shell.examAt) {
             .map(unit => String(unit).padStart(2, '0')).join(':');
         const text = seconds ? `${formatNumber(day)} nap ${time}` : 'Eljött a vizsganap';
         if (countdown.textContent !== text) countdown.textContent = text;
+        const days = formatNumber(day);
+        if (homeStudyDays && homeStudyDays.textContent !== days) homeStudyDays.textContent = days;
     };
     updateCountdown();
     window.setInterval(updateCountdown, 1000);

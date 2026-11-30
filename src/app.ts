@@ -484,13 +484,30 @@ const daily = (): string => {
 const currentMilestone = (today: string): number => today < data.studyStartsOn
     ? -1 : data.milestones.findIndex(milestone => today <= milestone.until);
 const examDay = data.studyEndOn;
-const studyDays = daysBetween(data.studyStartsOn, examDay);
+const plannedStudyDays = daysBetween(data.studyStartsOn, examDay);
+const examTimestamp = data.examAt === null ? null : Date.parse(data.examAt);
+type StudyWindow = { days: number; open: boolean };
+
+const studyWindow = (today: string, now: number): StudyWindow => {
+    if (examTimestamp === null) {
+        const days = Math.max(0, daysBetween(today, examDay));
+        return { days, open: days > 0 };
+    }
+    const seconds = Math.max(0, Math.ceil((examTimestamp - now) / 1000));
+    return { days: Math.floor(seconds / 86_400), open: seconds > 0 };
+};
+
+const roadmapTitle = ({ days, open }: StudyWindow): string => {
+    if (days > 0) return `${formatNumber(days)} napos útiterv`;
+    return open ? 'Útiterv · Kevesebb mint 1 nap van hátra' : 'Útiterv';
+};
+
 const studyStartLabel = new Intl.DateTimeFormat('hu-HU', { month: 'long', day: 'numeric', timeZone: 'UTC' })
     .format(new Date(data.studyStartsOn));
 
 const studyStatus = (today: string, current: number): string => {
     if (today < data.studyStartsOn) return `Az első felkészülési nap ${studyStartLabel}`;
-    if (current < 0) return 'Az útiterv véget ért. Ismételd át a korábban hibás kérdéseket.';
+    if (current < 0) return 'Tekintsd át a korábban hibás kérdéseket.';
     const day = daysBetween(data.studyStartsOn, today) + 1;
     return `${formatNumber(day)}. felkészülési nap · ${data.milestones[current].title}`;
 };
@@ -566,15 +583,16 @@ const coverageItems = (answered: Record<CoverageKind, number>): CoverageItem[] =
     ['Szóbeli tételek', progress.oral.length, oralTickets.length],
 ];
 
-const coveragePlan = (today: string, coverage: CoverageItem[]): string => {
-    const days = daysBetween(today < data.studyStartsOn ? data.studyStartsOn : today, examDay);
-    if (days <= 0) return '';
+const coveragePlan = ({ days, open }: StudyWindow, coverage: CoverageItem[]): string => {
+    if (!open) return '';
+    const practiceDays = Math.max(1, days);
 
     return `<section class="panel" id="coverage-plan"><h2>Napi ütem az elérhető anyaghoz</h2>
-        <p>A vizsgáig ${formatNumber(days)} felkészülési nap van. A napi darabszám felfelé kerekített érték.</p>
+        <p>A napi cél 10% ráhagyással felfelé kerekítve.</p>
         ${list(coverage.map(([label, completed, total]) => {
-            const remaining = total - completed;
-            return `${label} · ${formatNumber(remaining)} maradt · naponta ${formatNumber(Math.ceil(remaining / days))}`;
+            const remaining = Math.max(0, total - completed);
+            const target = Math.min(remaining, Math.ceil(110 * remaining / (100 * practiceDays)));
+            return `${label} · ${formatNumber(remaining)} maradt · naponta ${formatNumber(target)}`;
         }))}
         <p>A fajfotó és a hozzá tartozó korcsoport egy körben is megválaszolható.</p></section>`;
 };
@@ -585,7 +603,7 @@ const milestoneTargetLabel = (active: boolean): string =>
 const milestoneTargetList = (until: string, active: boolean, coverage: CoverageItem[]): string => {
     const days = daysBetween(data.studyStartsOn, until) + 1;
     return list(coverage.map(([label, completed, total]) => {
-        const target = Math.ceil(total * days / studyDays);
+        const target = Math.ceil(total * days / plannedStudyDays);
         if (!active) return `${label} · ${formatNumber(target)}`;
         return `${label} · ${formatNumber(completed)} / ${formatNumber(target)}${completed >= target ? ' · cél elérve' : ''}`;
     }));
@@ -597,12 +615,14 @@ const milestoneTargets = (until: string, active: boolean, coverage: CoverageItem
         ${milestoneTargetList(until, active, coverage)}</details>`;
 
 const roadmap = (): string => {
-    const today = dateKey.format(Date.now());
+    const now = Date.now();
+    const today = dateKey.format(now);
+    const remaining = studyWindow(today, now);
     const current = currentMilestone(today);
     const answered = answeredByKind();
     const coverage = coverageItems(answered);
-    return `<div class="page-head"><h1>${formatNumber(studyDays)} napos útiterv</h1>${studyStatusLine(today, current)}</div>` +
-        readiness(answered) + `<div id="study-coverage">${coveragePlan(today, coverage)}</div>` +
+    return `<div class="page-head"><h1 id="roadmap-title">${roadmapTitle(remaining)}</h1>${studyStatusLine(today, current)}</div>` +
+        readiness(answered) + `<div id="study-coverage">${coveragePlan(remaining, coverage)}</div>` +
         `<div class="section-head"><h2>Mikor hol tarts?</h2></div><div class="stack">${data.milestones.map((stage, index) => `
             <section class="panel road-card${index === current ? ' active' : ''}"${index === current ? ' aria-current="step"' : ''}>
                 <span class="dates">${escape(stage.dates)}</span>
@@ -625,16 +645,23 @@ const refreshStudyDay = (now: number): void => {
         goal.dataset.day = today;
         goal.innerHTML = dailyContent(today);
     }
+    const heading = main.querySelector<HTMLElement>('#roadmap-title');
+    if (heading) {
+        const remaining = studyWindow(today, now);
+        const title = roadmapTitle(remaining);
+        if (heading.textContent !== title) {
+            heading.textContent = title;
+            main.querySelector<HTMLElement>('#study-coverage')!.innerHTML = coveragePlan(remaining, coverageItems(answeredByKind()));
+        }
+    }
     if (!status || status.dataset.day === today) return;
 
     const current = currentMilestone(today);
     status.dataset.day = today;
     status.textContent = studyStatus(today, current);
-    const dailyCoverage = main.querySelector<HTMLElement>('#study-coverage');
-    if (!dailyCoverage) return;
+    if (!heading) return;
 
     const coverage = coverageItems(answeredByKind());
-    dailyCoverage.innerHTML = coveragePlan(today, coverage);
     main.querySelectorAll<HTMLElement>('.road-card').forEach((step, index) => {
         const active = index === current;
         if (step.classList.contains('active') === active) return;
