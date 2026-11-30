@@ -7,8 +7,8 @@ import json
 from pathlib import Path
 import tarfile
 
-from export_written_exam import SOURCE, SUPPORTED_EDITION_HASHES, format_count
-from word_source import ANSWER, OPTION, QUESTION, ROOT, read_paragraphs
+from export_written_exam import SOURCE, SUPPORTED_EDITION_HASHES
+from word_source import ANSWER, OPTION, QUESTION, ROOT, format_count, read_paragraphs
 
 
 def read_source():
@@ -22,12 +22,12 @@ def read_source():
         if match := QUESTION.fullmatch(row):
             number = int(match[1])
             if number != len(questions) + 1:
-                raise ValueError(f'Váratlan sorszám a Wordben · {number}.')
+                raise ValueError(f'Váratlan sorszám a Wordben · {format_count(number)}.')
             questions[number] = (match[2], [])
         elif number is not None and (option := OPTION.fullmatch(row)):
             options = questions[number][1]
             if len(options) >= 3 or option[1].lower() != 'abc'[len(options)]:
-                raise ValueError(f'Váratlan válaszsorrend a Wordben · {number}.')
+                raise ValueError(f'Váratlan válaszsorrend a Wordben · {format_count(number)}.')
             options.append(option[2])
     if len(questions) != 1103 or any(len(set(options)) != 3 for _, options in questions.values()):
         raise ValueError('A Word kérdéssora vagy a három válaszlehetőség hiányos.')
@@ -37,7 +37,7 @@ def read_source():
     for row in filter(None, rows[divider + 1:]):
         match = ANSWER.fullmatch(row)
         if match is None:
-            raise ValueError(f'Érvénytelen kulcssor a Wordben · {len(key_rows) + 1}. sor.')
+            raise ValueError(f'Érvénytelen kulcssor a Wordben · {format_count(len(key_rows) + 1)}. sor.')
         number = int(match[1])
         keys[number].append('abc'.index(match[2].lower()))
         key_rows.append({'number': number, 'text': row})
@@ -50,7 +50,7 @@ def records_by_number(records):
         identifier = record['id']
         number = int(identifier.removeprefix('q-'))
         if identifier != f'q-{number}' or number in result:
-            raise ValueError(f'Érvénytelen vagy ismétlődő katalógussorszám · {number}.')
+            raise ValueError(f'Érvénytelen vagy ismétlődő katalógussorszám · {format_count(number)}.')
         result[number] = record
     return result
 
@@ -60,25 +60,26 @@ def check_catalogue(catalogue, questions, keys, key_rows):
     ungraded = records_by_number(catalogue['ungradedQuestions'])
     matched = {number for number in questions if len(set(keys.get(number, ()))) == 1}
     if scored.keys() - matched:
-        raise ValueError(f'Forráskulcs nélküli pontozott sorszámok · {sorted(scored.keys() - matched)}.')
+        numbers = ', '.join(map(format_count, sorted(scored.keys() - matched)))
+        raise ValueError(f'Forráskulcs nélküli pontozott sorszámok · {numbers}.')
     if ungraded.keys() != questions.keys() - matched:
         raise ValueError('A pontozatlan sorszámok eltérnek a Word kulcshibáinak sorszámaitól.')
 
     for number, record in (scored | ungraded).items():
         prompt, options = questions[number]
         if record['prompt'] != prompt:
-            raise ValueError(f'Eltér a kérdés szövege · {number}.')
+            raise ValueError(f'Eltér a kérdés szövege · {format_count(number)}.')
         if record['options'] != options:
-            raise ValueError(f'Eltér a válaszlehetőség vagy az A/B/C-sorrend · {number}.')
+            raise ValueError(f'Eltér a válaszlehetőség vagy az A/B/C-sorrend · {format_count(number)}.')
         if record['origin'] != f'OMVK 2025 · {number}. kérdés':
-            raise ValueError(f'Eltér a kamarai forrásjelölés · {number}.')
+            raise ValueError(f'Eltér a kamarai forrásjelölés · {format_count(number)}.')
         if number in scored:
             if type(record['correct']) is not int or record['correct'] != keys[number][0]:
-                raise ValueError(f'Eltér a helyes válasz · {number}.')
+                raise ValueError(f'Eltér a helyes válasz · {format_count(number)}.')
         else:
             expected_row = key_rows[number - 1] if number not in keys and number <= len(key_rows) else None
             if 'correct' in record or record.get('keyRowAtPosition') != expected_row:
-                raise ValueError(f'Eltér a pontozatlan kérdés kulcshibája · {number}.')
+                raise ValueError(f'Eltér a pontozatlan kérdés kulcshibája · {format_count(number)}.')
 
     states = dict.fromkeys(map(str, questions), 'source')
     states.update((str(number), 'practice') for number in scored)

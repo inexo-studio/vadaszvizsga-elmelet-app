@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 const DEFAULT_TIMEZONE = 'Europe/Budapest';
 
+function formatCount(int $count): string
+{
+    return number_format($count, 0, ',', "\u{00A0}");
+}
+
 function setting(string $name, string $default = ''): string
 {
     /** @var array<string, mixed>|null $local */

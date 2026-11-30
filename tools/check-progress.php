@@ -507,4 +507,4 @@ check($answeredActivity['today'] === 3 && $answeredActivity['streak'] === 1
     && $answeredActivity['xp'] === $activity['xp'] + 15, 'A tényleges napi gyakorlás vagy XP eltér.');
 
 echo "Rendben: tananyag és forráshivatkozások, pontozás, korcsoport, idény- és szóbeli önellenőrzés, írásbeli kérdéskészlet és rövid témakör, régi válasz és kör, ismételt mentés, időrend, visszanézés és napi sorozat.\n";
-echo "Általános leckével megjelenő írásbeli kérdések: $writtenWithGeneralLesson.\n";
+echo 'Általános leckével megjelenő írásbeli kérdések: ' . formatCount($writtenWithGeneralLesson) . ".\n";

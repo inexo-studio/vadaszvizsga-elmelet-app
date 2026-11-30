@@ -12,6 +12,10 @@ OPTION = re.compile(r'^([a-c])\s*[.)]\s*(.+)$', re.I | re.S)
 ANSWER = re.compile(r'^(\d+)\.\s*([a-c])$', re.I)
 
 
+def format_count(count: int) -> str:
+    return f'{count:,}'.replace(',', '\u00a0')
+
+
 def read_paragraphs(source):
     with ZipFile(source) as archive:
         if archive.testzip() is not None:

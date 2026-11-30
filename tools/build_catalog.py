@@ -12,7 +12,7 @@ from hashlib import sha256
 
 from export_written_exam import SUPPORTED_EDITION_HASHES
 from other_questions import read_other
-from word_source import ANSWER, DOWNLOADS, OPTION, QUESTION, ROOT, read_paragraphs
+from word_source import ANSWER, DOWNLOADS, OPTION, QUESTION, ROOT, format_count, read_paragraphs
 
 # Manual selection from this edition, grouped by study topic.
 TOPICS = {
@@ -1302,7 +1302,7 @@ def read_photos():
             != expected["filenameSha256"]
         ):
             raise ValueError(
-                f"A {number}. fotó neve eltér a kamarai forrásfájl nevétől."
+                f"A {format_count(number)}. fotó neve eltér a kamarai forrásfájl nevétől."
             )
         source = photo_notes.get(str(number), {})
         if source and (
@@ -1311,15 +1311,15 @@ def read_photos():
             or source.get("sha256") != expected["sha256"]
         ):
             raise ValueError(
-                f"A {number}. fotó helyi jegyzéke eltér az ellenőrzött példánytól."
+                f"A {format_count(number)}. fotó helyi jegyzéke eltér az ellenőrzött példánytól."
             )
         original_ids.append(number)
         content = path.read_bytes()
         if not content.startswith(b"\xff\xd8\xff"):
-            raise ValueError(f"Invalid JPEG {number}")
+            raise ValueError(f"Invalid JPEG {format_count(number)}")
         if sha256(content).hexdigest() != expected["sha256"]:
             raise ValueError(
-                f"A {number}. fotó fájlja eltér az ellenőrzött példánytól."
+                f"A {format_count(number)}. fotó fájlja eltér az ellenőrzött példánytól."
             )
         if number <= 109:
             species = PHOTO_ALIASES.get(number, re.split(r" - |, ", match[2])[0])
@@ -1370,7 +1370,7 @@ def read_photos():
     missing_notes = sorted(map(int, photo_notes.keys() - set(map(str, ids))))
     if missing_notes:
         raise ValueError(
-            f'Hiányzik a helyi jegyzékben szereplő fotó: {", ".join(map(str, missing_notes))}.'
+            f'Hiányzik a helyi jegyzékben szereplő fotó: {", ".join(map(format_count, missing_notes))}.'
         )
     absent_numbers = set(range(1, 201)) - ids.keys()
     return (
@@ -1412,7 +1412,7 @@ def main():
         "utf-8"
     )
     if args.require_complete_photos and missing:
-        numbers = ", ".join(map(str, missing))
+        numbers = ", ".join(map(format_count, missing))
         parser.exit(
             1, f"A kamarai fotósorozat még hiányos. Hiányzó sorszámok · {numbers}.\n"
         )

@@ -10,8 +10,8 @@ import re
 import subprocess
 from urllib.request import urlopen
 
+from word_source import ROOT, format_count
 
-ROOT = Path(__file__).resolve().parents[1]
 MONTHS = 'január február március április május június július augusztus szeptember október november december'.split()
 # Normalized text of the provisions referenced by the season and species notes.
 PROVISION_HASHES = (
@@ -75,10 +75,10 @@ def annex_seasons(source):
             elif group == 'a':
                 species = name
             else:
-                raise ValueError(f'Ismeretlen idénytáblázati sor · {number}')
+                raise ValueError(f'Ismeretlen idénytáblázati sor · {format_count(number)}')
             continue
         if len(period) != 1 or not group or (group == 'a' and not species):
-            raise ValueError(f'Ismeretlen idénytáblázati sor · {number}')
+            raise ValueError(f'Ismeretlen idénytáblázati sor · {format_count(number)}')
         if group == 'a':
             name = name.removesuffix(' (első felrakás)')
             if name.casefold() != species.casefold():
@@ -90,7 +90,7 @@ def annex_seasons(source):
         try:
             answer = period_code(period[0])
         except ValueError as error:
-            raise ValueError(f'Értelmezhetetlen időszak az idénytáblázatban · {number}. sor') from error
+            raise ValueError(f'Értelmezhetetlen időszak az idénytáblázatban · {format_count(number)}. sor') from error
         for species_name in names:
             key = species_name.casefold()
             if key in seasons:
@@ -187,7 +187,7 @@ def main():
         print(f'Eltér az ellenőrzött szöveg · {label}. A kapcsolódó jegyzetek felülvizsgálandók.')
     if app_version != source_version or differences or changed_provisions:
         return 1
-    print(f'A kiírt időállapot, mind a {len(local)} alapidény, az 1., 27. és 27/A. §, '
+    print(f'A kiírt időállapot, mind a {format_count(len(local))} alapidény, az 1., 27. és 27/A. §, '
           'valamint az 5. melléklet I. és II. része egyezik.')
     if args.theory or args.theory_snapshot:
         theory_url = f'https://njt.jog.gov.hu/eli/R/2022/AM/19/{exam_date}/html'

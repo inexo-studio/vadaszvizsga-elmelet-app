@@ -95,7 +95,9 @@ const cards = new Map(data.cards.map(card => [card.id, card]));
 const ungradedQuestions = new Map(data.ungradedQuestions.map(question => [question.id, question]));
 const bankSource = data.links.find(link => link.label === 'Kérdésbank és állatfotók')!;
 const optionLetters = 'abc';
-const formatNumber = new Intl.NumberFormat('hu-HU', { useGrouping: true, maximumFractionDigits: 20 }).format;
+const numberFormatter = new Intl.NumberFormat('hu-HU', { useGrouping: false, maximumFractionDigits: 20 });
+const formatNumber = (value: number): string => numberFormatter.format(value)
+    .replace(/\d+(?=,|$)/u, integer => integer.replace(/(\d)(?=(?:\d{3})+$)/gu, '$1\u00a0'));
 const formatRatio = (count: number, total: number): string => `${formatNumber(count)}/${formatNumber(total)}`;
 const formatOrigin = (origin: string): string => origin.replace(/( · )(\d+)(?=\. (?:kérdés|fotó)$)/u,
     (_, separator: string, ordinal: string) => separator + formatNumber(Number(ordinal)));
@@ -414,7 +416,7 @@ const removeDraft = (mode: Mode, id: string): void => {
     }
 };
 
-const escape = (value: string | number): string => String(value).replace(/[&<>"']/g, char => ({
+const escape = (value: string): string => value.replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[char]!);
 
@@ -459,7 +461,7 @@ const tile = (icon: string, title: string, text: string, mode: Mode): string => 
     <span class="tile-icon" aria-hidden="true">${icon}</span>
     <span class="tile-title">${escape(title)}</span><span class="tile-text">${escape(text)}</span></button>`;
 
-const stat = (value: string | number, label: string): string =>
+const stat = (value: string, label: string): string =>
     `<div class="stat"><strong>${escape(value)}</strong><small>${escape(label)}</small></div>`;
 
 const daysBetween = (first: string, last: string): number =>
@@ -1590,8 +1592,12 @@ const results = (): string => {
             <span id="result-review-action"${progress.review.length ? '' : ' hidden'}>${button('start-review', 'Hibák újragyakorlása')}</span></div>
         <div class="result-list"><h2>Megoldások</h2>${reviewItems.map(item => {
             const card = item.card ?? cards.get(item.id);
-            if (!card) return `<details class="panel oral-panel"><summary>${escape(item.id)} · korábbi feladat</summary>
-                <p>Mentett válasz: ${escape(item.answer || 'Kihagyva')}</p><p>${item.ok ? 'Helyes' : 'Hibás'} · az akkori pontozás szerint.</p></details>`;
+            if (!card) {
+                const reference = /^(q|other-q|p)-(\d+)$/u.exec(item.id);
+                const label = reference ? `${formatNumber(Number(reference[2]))}. ${reference[1] === 'p' ? 'fotó' : 'kérdés'}` : item.id;
+                return `<details class="panel oral-panel"><summary>${escape(label)} · korábbi feladat</summary>
+                    <p>Mentett válasz: ${escape(item.answer || 'Kihagyva')}</p><p>${item.ok ? 'Helyes' : 'Hibás'} · az akkori pontozás szerint.</p></details>`;
+            }
             return `<details class="panel oral-panel"><summary><span data-result-status>${resultStatus(item)}</span> · ${escape(card.photo ? `Fajfotó ${formatNumber(card.photo)}` : card.prompt)}
                 ${conflicts.has(item.id) ? '<span class="error">· Védett faj tévesztése</span>' : ''}</summary>
                 ${card.photo ? `<img class="quiz-picture" src="photo.php?id=${card.photo}" loading="lazy" decoding="async" alt="${escape(card.answer)}" width="740" height="390">` : ''}

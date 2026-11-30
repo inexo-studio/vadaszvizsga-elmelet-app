@@ -43,10 +43,9 @@ $months = [1 => 'jan.', 'febr.', 'márc.', 'ápr.', 'máj.', 'jún.', 'júl.', '
 $examLabel = $exam ? $months[(int) $exam->format('n')] . $exam->format(' j. H:i') : '';
 $remaining = $exam ? max(0, $exam->getTimestamp() - $now->getTimestamp()) : 0;
 $remainingDays = intdiv($remaining, 86400);
-$formatNumber = static fn (int $count): string => number_format($count, 0, ',', "\u{00A0}");
 $countdown = $remaining === 0 ? 'Eljött a vizsganap' : sprintf(
     '%s nap %02d:%02d:%02d',
-    $formatNumber($remainingDays),
+    formatCount($remainingDays),
     intdiv($remaining, 3600) % 24,
     intdiv($remaining, 60) % 60,
     $remaining % 60,
@@ -131,7 +130,7 @@ $shell = [
                         sizes="(max-width: 760px) calc(100vw - 2rem), (max-width: 1050px) calc(68vw - 160px), (max-width: 1582px) calc(68vw - 216px), 860px"
                         alt="" fetchpriority="high" width="1440" height="960">
                     <div class="hero-copy">
-                        <p class="eyebrow">Felkészülés · <span id="home-study-days"><?= $formatNumber($exam === null ? studyDayCount() : $remainingDays) ?></span> nap</p>
+                        <p class="eyebrow">Felkészülés · <span id="home-study-days"><?= formatCount($exam === null ? studyDayCount() : $remainingDays) ?></span> nap</p>
                         <h1>Készülj fel a vadászvizsgára!</h1>
                         <p>Gyakorolj rövid körökben és kövesd a haladásodat a vizsgáig.</p>
                         <div class="actions">

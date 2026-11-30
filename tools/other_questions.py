@@ -3,7 +3,7 @@ import json
 import re
 from hashlib import sha256
 
-from word_source import read_paragraphs
+from word_source import format_count, read_paragraphs
 
 
 def appendix_rows(path):
@@ -20,7 +20,7 @@ def appendix_rows(path):
         elif len(parts) == 6 and parts[0] == 'FAJ':
             yield i, {'scientific': parts[1], 'options': parts[2:5], 'correct': parts[5]}
         else:
-            raise ValueError(f'{path.name}, {i}. bekezdés: ismeretlen vagy hiányos sor.')
+            raise ValueError(f'{path.name}, {format_count(i)}. bekezdés: ismeretlen vagy hiányos sor.')
 
 
 def make_card(row, official):
@@ -73,7 +73,7 @@ def read_other(directory, questions):
                 if identity in seen:
                     raise ValueError('A faj vagy kamarai sorszám már szerepel az Egyéb listában.')
             except ValueError as exc:
-                raise ValueError(f'{filename}, {i}. tétel: {exc}') from exc
+                raise ValueError(f'{filename}, {format_count(i)}. tétel: {exc}') from exc
             seen.add(identity)
             cards.append(card)
     return cards

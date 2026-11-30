@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 import json
 
-from word_source import ANSWER, DOWNLOADS, OPTION, QUESTION, ROOT, read_paragraphs
+from word_source import ANSWER, DOWNLOADS, OPTION, QUESTION, ROOT, format_count, read_paragraphs
 
 SOURCE = DOWNLOADS / 'A_vadaszvizsga_irasbeli_tesztkerdesei_es_kepanyaga_2025_HONLAPRA.docx'
 EDITION_HASH = 'f702c475c6427544aad34ff766a2ed8d606ae486f8960679c1a5878d20daa581'
@@ -36,7 +36,7 @@ def export(source):
             raise ValueError(f'Ismeretlen kulcssor: {line}')
         number, letter = int(match[1]), match[2].lower()
         if number in keys and keys[number] != letter:
-            raise ValueError(f'Ellentmondó kulcs: {number}')
+            raise ValueError(f'Ellentmondó kulcs: {format_count(number)}')
         keys[number] = letter
 
     questions = []
@@ -57,7 +57,7 @@ def export(source):
                 question.update(helyes_valasz=keys[number], allapot='teljes')
             else:
                 question.update(allapot='forras_kulcshiba', kulcssor_a_helyen=key_lines[number - 1],
-                                megjegyzes=f'A kulcsból hiányzik a(z) {number}. sorszám.')
+                                megjegyzes=f'A kulcsból hiányzik a(z) {format_count(number)}. sorszám.')
         elif match := OPTION.fullmatch(line):
             choices = questions[-1]['valaszok']
             if choices is not None:
@@ -69,13 +69,9 @@ def export(source):
         raise ValueError('Hiányos kérdéssor.')
     for q in questions:
         if q['valaszok'] is not None and list(q['valaszok']) != list('abc'):
-            raise ValueError(f"Hiányos válaszsor: {q['sorszam']}")
+            raise ValueError(f"Hiányos válaszsor: {format_count(q['sorszam'])}")
     return dict(forras=source.name, forras_sha256=digest,
                 osszesites=Counter(q['allapot'] for q in questions), kerdesek=questions)
-
-
-def format_count(count: int) -> str:
-    return f'{count:,}'.replace(',', '\u00a0')
 
 
 def main():

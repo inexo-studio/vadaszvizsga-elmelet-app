@@ -79,6 +79,7 @@ if $with_local_materials; then
 declare(strict_types=1);
 
 require 'src/photos.php';
+require 'src/config.php';
 
 $release = $argv[1];
 $catalogue = json_decode(file_get_contents($release . '/data/catalog.json'), true, 512, JSON_THROW_ON_ERROR);
@@ -141,8 +142,8 @@ foreach ($photos as $photo) {
         throw new RuntimeException('Sikertelen fotómásolás: ' . $file);
     }
 }
-printf("Csomagolt tananyag: %d pontozható kamarai kérdés, %d egyéb kérdés, %d fotó.\n",
-    $questionCount, count($catalogue['other'] ?? []), count($photos));
+printf("Csomagolt tananyag: %s pontozható kamarai kérdés, %s egyéb tétel, %s fotó.\n",
+    formatCount($questionCount), formatCount(count($catalogue['other'] ?? [])), formatCount(count($photos)));
 PHP
 fi
 
