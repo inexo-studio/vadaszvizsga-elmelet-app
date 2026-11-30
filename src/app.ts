@@ -528,7 +528,6 @@ const readiness = (answered = answeredByKind()): string => `
         <div class="tile"><strong>${progress.bestMock}/50</strong><h3>Írásbeli részpróba</h3><p>Cél 40/50 az app kérdéseiből.</p>
             <p>${answered.test} / ${testCards.length} kipróbált írásbeli kérdés</p>
             <p>${escape(testCountLabel)}.</p>
-            <p>A ${data.audit.bankQuestions} kamarai sorszámból ${data.audit.matchedKeys - chamberCards.length} csak leltárban van, ${ungradedQuestions.size} kulcshibás.</p>
             <p><a href="#anyagok">Kérdésbank állapota</a></p></div>
         <div class="tile"><strong>${progress.bestSeason}/10</strong><h3>Idények</h3><p>Legjobb alapidény-pontszám.</p>
             <p>${typeof progress.bestSeasonChecked === 'number'
@@ -650,7 +649,7 @@ const writtenPoolDescription = (pool?: WrittenPool): string => {
     const counts = `${pool.size} kérdés${pool.ownQuestions ? ` · ${pool.size - pool.ownQuestions} kamarai és ${pool.ownQuestions} saját` : ''}`;
     if (pool.topic) return `Indításkori készlet a „${pool.topic}” témakörben · ${counts}.`;
     if (pool.ownQuestions !== undefined) return `Indításkori készlet · ${counts}.`;
-    return `Indításkor ${pool.size} / ${pool.matchedKeys} egyértelmű kulcsú kamarai kérdés volt gyakorolható.`;
+    return `Indításkor ${pool.size} / ${pool.matchedKeys} kamarai kérdés volt gyakorolható.`;
 };
 
 const writtenPoolCaption = (pool?: WrittenPool): string => {
@@ -860,11 +859,11 @@ const linksPage = (): string => head('Linkgyűjtemény', `Kamarai, kiadói és s
             .map(link => `<li><a href="${escape(link.url)}" target="_blank" rel="noopener noreferrer">
                 ${escape(link.label)}<small>${escape(link.detail)}</small></a></li>`).join('')}</ul></section>`).join('')}
         <section class="panel"><h2>A felhasznált kiadás</h2>
-        ${data.sampleCatalogue ? '<p>A nyilvános minta saját feladatokat, szóbeli vázlatokat és idényeket tartalmaz.</p>' : `<p>OMVK 2025 · ${data.audit.bankQuestions} számozott kérdés, ${data.audit.matchedKeys} egyértelmű kulcs. Az app ${chamberCards.length} kamarai kérdést pontoz.</p>
-        <p>A kulcsból hiányzik ${data.audit.missingKeys.join(', ')}. Ismételt sorszám ${data.audit.duplicateKeys.join(', ')}.
-        A bankon kívüli sorszámok ${data.audit.extraKeys.join(', ')}.</p>
+        ${data.sampleCatalogue ? '<p>A nyilvános minta saját feladatokat, szóbeli vázlatokat és idényeket tartalmaz.</p>' : `<p>OMVK 2025 · ${data.audit.bankQuestions} számozott kérdés, ebből ${chamberCards.length} pontozható.</p>
+        ${data.audit.missingKeys.length ? `<p>Hiányzó megoldások · ${data.audit.missingKeys.join(', ')}.</p>` : ''}
+        ${data.audit.duplicateKeys.length ? `<p>Ismétlődő megoldások · ${data.audit.duplicateKeys.join(', ')}.</p>` : ''}
+        ${data.audit.extraKeys.length ? `<p>Kérdés nélküli megoldások · ${data.audit.extraKeys.join(', ')}.</p>` : ''}
         ${data.audit.conflictingKeys.length ? `<p>Eltérő válaszok azonos sorszámhoz: ${data.audit.conflictingKeys.join(', ')}.</p>` : ''}
-        <p>Az app az adott sorszámhoz tartozó eredeti kamarai válasz szerint pontoz.</p>
         <p>A fotósorozat ${data.audit.numberedPhotos} számozott képet tartalmaz.</p>
         ${data.audit.skippedPhotoNumbers.length ? `<p>A 2026-os nyomtatott kötet és a kamarai fotómappa kihagyja a(z) ${data.audit.skippedPhotoNumbers.join('. és ')}. sorszámot.</p>` : ''}
         ${data.audit.missingPhotos.length ? `<p>Hiányzó fotók · ${data.audit.missingPhotos.join(', ')}.</p>` : ''}`}
@@ -988,7 +987,7 @@ const formatAnswer = (card: Card, answer: string): string => {
 const bankStatusLabels: Record<QuestionState, string> = {
     practice: 'Gyakorolható',
     source: 'Nincs a gyakorlóban',
-    key: 'Nincs egyértelmű kulcs',
+    key: 'Nincs egyértelmű megoldás',
     options: 'Ellenőrizendő válaszlehetőségek',
 };
 
@@ -996,7 +995,7 @@ const bankFilterLabels: Record<BankFilter, string> = {
     all: `Mind az ${data.audit.bankQuestions} kérdés`,
     unanswered: 'Megválaszolatlan pontozható kérdések',
     inventory: 'Csak leltárban szereplő kérdések',
-    key: 'Kulcshibás kérdések',
+    key: 'Kérdések egyértelmű megoldás nélkül',
 };
 
 const filteredBankNumbers = (): number[] => {
@@ -1053,17 +1052,17 @@ const updateBankIndex = (numbers: number[]): void => {
 const keyIssue = (question: UnscoredQuestion): string => {
     const number = Number(question.id.slice(2));
     if (data.audit.conflictingKeys.includes(number)) {
-        return `A ${number}. sorszámhoz eltérő válaszbetűk szerepelnek a Word megoldókulcsában, ezért a kérdés pontozás nélkül nyitható meg.`;
+        return `A ${number}. kérdéshez több eltérő megoldás szerepel a forrásban. A kérdés pontozás nélkül nyitható meg.`;
     }
-    const missing = `A ${number}. sorszámhoz nincs bejegyzés a Word megoldókulcsában.`;
+    const missing = `A ${number}. kérdéshez nincs megoldás a forrásban.`;
     const row = question.keyRowAtPosition;
     if (!row) return missing;
-    const position = `A megoldókulcs ${number}. helyén „${row.text}” áll.`;
+    const position = `A megoldások között a ${number}. helyen „${row.text}” áll.`;
     if (data.audit.extraKeys.includes(row.number)) {
         return `${missing} ${position} A Wordben ${row.number}. sorszámú kérdés nincs.`;
     }
     if (data.audit.duplicateKeys.includes(row.number)) {
-        return `${missing} ${position} A ${row.number}. sorszám a kulcsban ismétlődik.`;
+        return `${missing} ${position} A ${row.number}. sorszám a megoldások között ismétlődik.`;
     }
     return `${missing} ${position}`;
 };
@@ -1077,7 +1076,7 @@ const bankPreview = (): string => {
     const status = data.audit.questionStates[bankQuestion];
     if (!question?.options) return `<h3 id="bank-preview-title" tabindex="-1">OMVK 2025 · ${bankQuestion}. kérdés</h3>
         <p class="note">${escape(bankStatusLabels[status])}.</p>
-        ${status === 'source' ? `<p>A kamarai Wordben szerepel a három válaszlehetőség és van egyértelmű megoldókulcs.
+        ${status === 'source' ? `<p>A kamarai forrásban szerepel a három válaszlehetőség és a megoldás.
             Az appban ehhez a tételhez a leltári sorszám látható.</p>${source(bankSource)}` : ''}`;
     const answerLetter = scored ? optionLetters[question.options.indexOf(scored.answer)] : '';
     const noteKey = data.ungradedNotes?.[id];
@@ -1164,14 +1163,14 @@ const materials = (): string => {
                 ${list([...testTopics].map(([topic, count]) => `${data.lessons[topic]?.title ?? topic} · ${count} kérdés`))}</details>` : ''}
         </section>
         <section class="panel"><h2>Írásbeli kérdésbank</h2>
-            <p>A Word ${data.audit.bankQuestions} kérdéséből ${data.audit.matchedKeys} kérdéshez van egyértelmű kamarai kulcs.
-                Az appban ebből ${chamberCards.length} pontozható, ${data.audit.matchedKeys - chamberCards.length} csak sorszámmal szerepel.</p>
-            <details class="help"><summary>Kamarai kulcshibák · ${ungradedQuestions.size} kérdés</summary>
+            <p>A kamarai forrás ${data.audit.bankQuestions} kérdéséből ${chamberCards.length} pontozható az appban${data.audit.matchedKeys > chamberCards.length
+                ? `. További ${data.audit.matchedKeys - chamberCards.length} kérdés csak sorszámmal szerepel` : ''}.</p>
+            ${ungradedQuestions.size ? `<details class="help"><summary>Hiányos vagy ellentmondó megoldások · ${ungradedQuestions.size} kérdés</summary>
                 ${list([...ungradedQuestions.values()].map(keyIssue))}
                 <div class="source-links" id="bank-key-issues">${[...ungradedQuestions.values()].map(question => {
                     const number = question.id.slice(2);
                     return button(`bank-open-${number}`, `${number}. kérdés megnyitása`, 'quiet');
-                }).join('')}</div></details>
+                }).join('')}</div></details>` : ''}
             <label class="material-select">Kérdések szűrése <select class="field" id="bank-filter">
                 ${Object.entries(bankFilterLabels).map(([filter, label]) =>
                     `<option value="${filter}"${filter === bankFilter ? ' selected' : ''}>${label}</option>`).join('')}
