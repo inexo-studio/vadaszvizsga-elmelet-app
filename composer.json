@@ -12,6 +12,7 @@
         "build": "bash tools/build-release.sh",
         "build:local": "bash tools/build-release.sh --with-local-materials",
         "build:production": "bash tools/build-release.sh --production",
+        "catalog": "python3 tools/build_catalog.py --require-complete-photos",
         "deploy": "bash tools/deploy.sh",
         "deploy:check": "bash tools/check-deploy.sh",
         "assets:prepare": [
@@ -36,6 +37,7 @@
         "build": "Elkészíti a nyilvános mintacsomagot.",
         "build:local": "Elkészíti a helyi tananyaggal együtt használt csomagot.",
         "build:production": "Elkészíti az éles, saját tartományra beállított csomagot.",
+        "catalog": "Újraépíti a helyi tananyagkatalógust és ellenőrzi a fotósorozatot.",
         "deploy": "Újraépíti és SSH-n feltölti az alkalmazást a .env szerinti tárhelyre.",
         "deploy:check": "Ellenőrzi a telepített HTTPS-oldalt, a robotfejléceket és a dokumentumgyökeret."
     },

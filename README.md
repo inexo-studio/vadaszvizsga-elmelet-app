@@ -39,7 +39,7 @@ A saját példányhoz a forráskód mappájában dolgozz. Az importhoz Python 3 
 3. Futtasd az alábbi parancsokat. Az import a forrásfájlok ellenőrzése után létrehozza a `data/catalog.json` fájlt. Az app indításkor ezt használja.
 
    ```sh
-   python3 tools/build_catalog.py --require-complete-photos
+   composer catalog
    composer start
    ```
 
@@ -62,6 +62,8 @@ Kézi telepítéshez bontsd ki a csomagot az alkalmazás saját mappájába, maj
 ### Telepítés SSH-n
 
 A `composer deploy` összeállítja az éles csomagot. Ezután SSH-n feltölti a szerverre. A helyi, Gitből kizárt `.env` fájlban add meg a `DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_USER` és `DEPLOY_DIR` értékét. A `DEPLOY_HOST` a saját SSH-konfigurációdban szereplő alias is lehet. Opcionálisan a `DEPLOY_SSH_HOSTNAME` mezőben közvetlen IP-címet, a `DEPLOY_SSH_HOST_KEY_ALIAS` mezőben az ismert szerverkulcs nevét adhatod meg. Ha a kulcsot az SSH-profil már megadja, a `DEPLOY_KEY` üresen hagyható.
+
+Tananyagváltozás után a telepítés előtt futtasd a `composer catalog` parancsot. A telepítő az elkészült helyi katalógust csomagolja.
 
 ### PHP-beállítások a szerveren
 
